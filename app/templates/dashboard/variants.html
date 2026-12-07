@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Variants — {{ project.name }} — ProcessIQ{% endblock %}
+
+{% block body %}
+<div class="piq-shell">
+  {% set active_nav = 'variants' %}
+  {% include "components/sidebar.html" %}
+
+  <div class="flex-grow-1 d-flex flex-column">
+    <header class="piq-topbar px-4 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2 small">
+        <a href="/projects/{{ project.id }}" class="text-decoration-none piq-muted">{{ project.name }}</a>
+        <span class="piq-muted">/</span>
+        <span class="fw-semibold">Variants</span>
+      </div>
+      <span class="small piq-muted">Filtered events: <strong class="piq-tabular">{{ filtered_event_count }}</strong></span>
+    </header>
+
+    <main class="p-4">
+      {% set show_date_filters = true %}
+      {% include "components/dataset_toolbar.html" %}
+
+      <h1 class="piq-title mb-3">Workflow Variants</h1>
+      {% if variants and variants['items'] %}
+        <div class="piq-card p-3 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h6 fw-semibold mb-0">Process Variant Frequency (Top 10)</h2>
+            <div class="d-flex gap-1">
+              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="ProcessIQCharts.exportChartPNG(varChart, 'variant_frequency.png')">PNG</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="exportVariantsCSV()">CSV</button>
+            </div>
+          </div>
+          <canvas id="variantChart" height="120"></canvas>
+        </div>
+
+        <div class="piq-card overflow-hidden">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>#</th>
+                  <th>Activity Sequence</th>
+                  <th>Cases</th>
+                  <th>Share</th>
+                  <th>Cumulative</th>
+                  <th>Median Duration</th>
+                  <th>Rework</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for v in variants['items'] %}
+                  <tr>
+                    <td class="piq-tabular">{{ v.rank }}</td>
+                    <td>{{ v.sequence|join(' → ') }}</td>
+                    <td class="piq-tabular fw-medium">{{ v.case_count }}</td>
+                    <td class="piq-tabular">{{ (v.share * 100)|round(1) }}%</td>
+                    <td class="piq-tabular">{{ (v.cumulative_coverage * 100)|round(1) }}%</td>
+                    <td class="piq-tabular">{{ (v.median_duration_seconds / 3600)|round(1) }}h</td>
+                    <td>
+                      {% if v.rework_cases > 0 %}
+                        <span class="badge text-bg-warning">{{ v.rework_cases }}</span>
+                      {% else %}
+                        <span class="piq-muted">0</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      {% else %}
+        <div class="piq-card p-4"><p class="piq-muted small mb-0">No variants available for the selected dataset and filters.</p></div>
+      {% endif %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% if variants and variants['items'] %}
+<script>
+const varItems = {{ variants['items']|tojson }};
+const topVars = varItems.slice(0, 10);
+const varChart = new Chart(document.getElementById("variantChart"), {
+  type: "bar",
+  data: {
+    labels: topVars.map(v => `Variant #${v.rank}`),
+    datasets: [
+      { label: "Case Count", data: topVars.map(v => v.case_count), backgroundColor: "#3454D1", yAxisID: "y" },
+      { label: "Cumulative Coverage (%)", data: topVars.map(v => +(v.cumulative_coverage * 100).toFixed(1)), type: "line", borderColor: "#15803D", yAxisID: "y1" }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: "bottom" } },
+    scales: {
+      y: { beginAtZero: true, title: { display: true, text: "Cases" } },
+      y1: { beginAtZero: true, max: 100, position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "%" } }
+    }
+  }
+});
+
+function exportVariantsCSV() {
+  ProcessIQCharts.exportCSV(
+    ["Rank", "Sequence", "Case Count", "Share (%)", "Cumulative (%)", "Median Duration (h)", "Rework Cases"],
+    varItems.map(v => [
+      v.rank, v.sequence.join(" -> "), v.case_count,
+      (v.share * 100).toFixed(1),
+      (v.cumulative_coverage * 100).toFixed(1),
+      (v.median_duration_seconds / 3600).toFixed(2),
+      v.rework_cases
+    ]),
+    "variants.csv"
+  );
+}
+</script>
+{% endif %}
+{% endblock %}

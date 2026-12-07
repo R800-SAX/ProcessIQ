@@ -1,0 +1,29 @@
+{% if committed_versions %}
+<form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-3 p-2 bg-white border rounded-2">
+  <label for="globalDvSelect" class="small fw-semibold text-nowrap mb-0">Dataset:</label>
+  <select id="globalDvSelect" name="dv" class="form-select form-select-sm" style="max-width:280px;" onchange="this.form.submit()">
+    {% for dv in committed_versions %}
+      <option value="{{ dv.id }}" {% if selected_dv and selected_dv.id == dv.id %}selected{% endif %}>
+        {{ dv.dataset.name }} ({{ dv.row_count }} events)
+      </option>
+    {% endfor %}
+  </select>
+
+  {% if show_date_filters %}
+    <label for="dateFromInput" class="small piq-muted mb-0 ms-md-2">From:</label>
+    <input id="dateFromInput" type="date" name="from" value="{{ date_from or '' }}" class="form-control form-control-sm" style="width:140px;" />
+    <label for="dateToInput" class="small piq-muted mb-0">To:</label>
+    <input id="dateToInput" type="date" name="to" value="{{ date_to or '' }}" class="form-control form-control-sm" style="width:140px;" />
+    <button type="submit" class="btn btn-sm btn-outline-primary">Apply</button>
+    {% if date_from or date_to %}
+      <a href="?dv={{ selected_dv.id if selected_dv else '' }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+    {% endif %}
+  {% endif %}
+
+  {% if selected_dv %}
+    <span class="ms-auto badge text-bg-light border piq-tabular">
+      Selected: {{ selected_dv.dataset.name }} &middot; {{ selected_dv.row_count }} events
+    </span>
+  {% endif %}
+</form>
+{% endif %}

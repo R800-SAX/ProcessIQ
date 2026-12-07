@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Overview — {{ project.name }} — ProcessIQ{% endblock %}
+
+{% block body %}
+<div class="piq-shell">
+  {% set active_nav = 'overview' %}
+  {% include "components/sidebar.html" %}
+
+  <div class="flex-grow-1 d-flex flex-column">
+    <header class="piq-topbar px-4 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2 small">
+        <a href="/workspaces" class="text-decoration-none piq-muted">Workspaces</a>
+        <span class="piq-muted">/</span>
+        <a href="/workspaces/{{ project.workspace_id }}" class="text-decoration-none piq-muted">{{ project.workspace.name }}</a>
+        <span class="piq-muted">/</span>
+        <span class="fw-semibold">{{ project.name }}</span>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <span class="badge text-bg-light border">{{ project.industry }}</span>
+        <span class="small piq-muted">{{ current_user.display_name }}</span>
+      </div>
+    </header>
+
+    <main class="p-4">
+      {% set show_date_filters = true %}
+      {% include "components/dataset_toolbar.html" %}
+
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+          <h1 class="piq-title mb-1">{{ project.name }} Overview</h1>
+          <p class="piq-muted small mb-0">
+            Timezone: {{ project.timezone }} &middot;
+            SLA: {% if project.sla_seconds %}{{ (project.sla_seconds / 3600)|round(1) }} hours{% else %}Not configured{% endif %}
+            {% if selected_dv %} &middot; Filtered events: <span class="piq-tabular fw-medium">{{ filtered_event_count }}</span>{% endif %}
+          </p>
+        </div>
+
+        {% if selected_dv %}
+          <button id="runAnalysisBtn" type="button" class="btn btn-sm piq-btn-primary">Save Analysis Snapshot</button>
+        {% else %}
+          <a href="/projects/{{ project.id }}/data" class="btn btn-sm piq-btn-primary">Upload or Load Demo Data</a>
+        {% endif %}
+      </div>
+
+      {% if kpis and kpis.total_cases > 0 %}
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3">
+            <div class="piq-card p-3">
+              <div class="piq-muted small">Total Cases</div>
+              <div class="fs-4 fw-semibold piq-tabular">{{ kpis.total_cases }}</div>
+              <div class="piq-muted" style="font-size:12px;">Completed: {{ kpis.completed_cases }}</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="piq-card p-3">
+              <div class="piq-muted small">
+                {% if kpis.median_cycle_time_seconds is not none %}Median Cycle Time{% else %}Median Observed Span{% endif %}
+              </div>
+              <div class="fs-4 fw-semibold piq-tabular">
+                {% set med_val = kpis.median_cycle_time_seconds if kpis.median_cycle_time_seconds is not none else kpis.median_observed_span_seconds %}
+                {% if med_val is not none %}{{ (med_val / 3600)|round(1) }}h{% else %}—{% endif %}
+              </div>
+              <div class="piq-muted" style="font-size:12px;">
+                {% set p90_val = kpis.p90_cycle_time_seconds if kpis.p90_cycle_time_seconds is not none else kpis.p90_observed_span_seconds %}
+                P90: {% if p90_val is not none %}{{ (p90_val / 3600)|round(1) }}h{% else %}—{% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="piq-card p-3">
+              <div class="piq-muted small">SLA Breach Rate</div>
+              <div class="fs-4 fw-semibold piq-tabular">
+                {% if kpis.sla_breach_rate is not none %}{{ (kpis.sla_breach_rate * 100)|round(1) }}%{% else %}—{% endif %}
+              </div>
+              <div class="piq-muted" style="font-size:12px;">
+                Breaches: {{ kpis.sla_breach_count if kpis.sla_breach_count is not none else 'N/A' }}
+              </div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="piq-card p-3">
+              <div class="piq-muted small">Rework Rate</div>
+              <div class="fs-4 fw-semibold piq-tabular">
+                {% if kpis.rework_rate is not none %}{{ (kpis.rework_rate * 100)|round(1) }}%{% else %}—{% endif %}
+              </div>
+              <div class="piq-muted" style="font-size:12px;">Cases: {{ kpis.rework_case_count }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-lg-7">
+            <div class="piq-card p-3 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-semibold mb-0">Case Volume Trend (Daily)</h2>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="ProcessIQCharts.exportChartPNG(trendChart, 'overview_trend.png')">PNG</button>
+              </div>
+              <canvas id="trendChart" height="160"></canvas>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="piq-card p-3 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-semibold mb-0">Top Bottlenecks</h2>
+                <a href="/projects/{{ project.id }}/bottlenecks" class="small text-decoration-none">View all</a>
+              </div>
+              {% if bottlenecks and bottlenecks['items'] %}
+                <ul class="list-unstyled small mb-0">
+                  {% for b in bottlenecks['items'][:5] %}
+                    <li class="py-2 border-bottom d-flex justify-content-between align-items-center">
+                      <span>{{ b.transition }}</span>
+                      <span class="piq-tabular fw-medium">{{ (b.median_gap_seconds / 3600)|round(1) }}h median</span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p class="piq-muted small mb-0">No bottleneck transitions recorded.</p>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <div class="piq-card p-4">
+          <h2 class="h6 fw-semibold mb-2">No Events for Selected Dataset / Filter</h2>
+          <p class="piq-muted small mb-0">
+            Select a committed dataset above, adjust date filters, or go to <a href="/projects/{{ project.id }}/data">Data Manager</a>.
+          </p>
+        </div>
+      {% endif %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+const runBtn = document.getElementById("runAnalysisBtn");
+if (runBtn) {
+  runBtn.addEventListener("click", async () => {
+    runBtn.disabled = true;
+    runBtn.textContent = "Saving...";
+    const res = await fetch("/api/v1/projects/{{ project.id }}/analyses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token() }}" },
+      body: JSON.stringify({
+        dataset_version_id: "{{ selected_dv.id if selected_dv else '' }}",
+        filters: { from: "{{ date_from or '' }}", to: "{{ date_to or '' }}" }
+      })
+    });
+    if (res.ok) location.reload();
+    else { runBtn.disabled = false; runBtn.textContent = "Save Analysis Snapshot"; }
+  });
+}
+
+let trendChart = null;
+{% if kpis and kpis.trends %}
+const trends = {{ kpis.trends|tojson }};
+trendChart = new Chart(document.getElementById("trendChart"), {
+  type: "line",
+  data: {
+    labels: trends.map(t => t.date),
+    datasets: [
+      { label: "Started Cases", data: trends.map(t => t.started_cases), borderColor: "#3454D1", tension: 0.2 },
+      { label: "Completed Cases", data: trends.map(t => t.completed_cases), borderColor: "#15803D", tension: 0.2 }
+    ]
+  },
+  options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+});
+{% endif %}
+</script>
+{% endblock %}

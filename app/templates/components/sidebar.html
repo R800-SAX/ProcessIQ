@@ -1,0 +1,65 @@
+<aside class="piq-sidebar d-none d-lg-flex p-3">
+  <a href="/workspaces" class="text-decoration-none d-flex align-items-center gap-2 fw-semibold text-dark mb-4 px-2">
+    <i data-lucide="git-branch" style="width:20px;height:20px;color:#3454D1;"></i>
+    <span>ProcessIQ</span>
+  </a>
+
+  <nav class="vstack gap-1" aria-label="Project modules">
+    <a href="/projects/{{ project.id }}" class="piq-nav-link {% if active_nav == 'overview' %}active{% endif %}">
+      <i data-lucide="layout-dashboard" style="width:16px;height:16px;"></i>
+      <span>Overview</span>
+    </a>
+    <a href="/projects/{{ project.id }}/data" class="piq-nav-link {% if active_nav == 'data' %}active{% endif %}">
+      <i data-lucide="database" style="width:16px;height:16px;"></i>
+      <span>Data</span>
+    </a>
+    <a href="/projects/{{ project.id }}/explorer" class="piq-nav-link {% if active_nav == 'explorer' %}active{% endif %}">
+      <i data-lucide="network" style="width:16px;height:16px;"></i>
+      <span>Process Explorer</span>
+    </a>
+    <a href="/projects/{{ project.id }}/performance" class="piq-nav-link {% if active_nav == 'performance' %}active{% endif %}">
+      <i data-lucide="bar-chart-2" style="width:16px;height:16px;"></i>
+      <span>Performance</span>
+    </a>
+    <a href="/projects/{{ project.id }}/bottlenecks" class="piq-nav-link {% if active_nav == 'bottlenecks' %}active{% endif %}">
+      <i data-lucide="alert-triangle" style="width:16px;height:16px;"></i>
+      <span>Bottlenecks</span>
+    </a>
+    <a href="/projects/{{ project.id }}/variants" class="piq-nav-link {% if active_nav == 'variants' %}active{% endif %}">
+      <i data-lucide="git-merge" style="width:16px;height:16px;"></i>
+      <span>Variants</span>
+    </a>
+    <a href="/projects/{{ project.id }}/conformance" class="piq-nav-link {% if active_nav == 'conformance' %}active{% endif %}">
+      <i data-lucide="check-square" style="width:16px;height:16px;"></i>
+      <span>Conformance</span>
+    </a>
+    <a href="/projects/{{ project.id }}/anomalies" class="piq-nav-link {% if active_nav == 'anomalies' %}active{% endif %}">
+      <i data-lucide="shield-alert" style="width:16px;height:16px;"></i>
+      <span>Anomalies</span>
+    </a>
+    <a href="/projects/{{ project.id }}/predictions" class="piq-nav-link {% if active_nav == 'predictions' %}active{% endif %}">
+      <i data-lucide="clock" style="width:16px;height:16px;"></i>
+      <span>Predictions</span>
+    </a>
+    <a href="/projects/{{ project.id }}/simulation" class="piq-nav-link {% if active_nav == 'simulation' %}active{% endif %}">
+      <i data-lucide="sliders" style="width:16px;height:16px;"></i>
+      <span>Simulation</span>
+    </a>
+    <a href="/projects/{{ project.id }}/ai" class="piq-nav-link {% if active_nav == 'ai' %}active{% endif %}">
+      <i data-lucide="sparkles" style="width:16px;height:16px;"></i>
+      <span>AI Insights</span>
+    </a>
+    <a href="/projects/{{ project.id }}/reports" class="piq-nav-link {% if active_nav == 'reports' %}active{% endif %}">
+      <i data-lucide="file-text" style="width:16px;height:16px;"></i>
+      <span>Reports</span>
+    </a>
+    <a href="/projects/{{ project.id }}/bi" class="piq-nav-link {% if active_nav == 'bi' %}active{% endif %}">
+      <i data-lucide="bar-chart-big" style="width:16px;height:16px;"></i>
+      <span>BI Studio</span>
+    </a>
+    <a href="/workspaces/{{ project.workspace_id }}" class="piq-nav-link mt-2">
+      <i data-lucide="settings" style="width:16px;height:16px;"></i>
+      <span>Settings</span>
+    </a>
+  </nav>
+</aside>

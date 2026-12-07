@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}{{ workspace.name }} — ProcessIQ{% endblock %}
+
+{% block body %}
+<div class="piq-shell">
+  {% set global_nav = 'workspaces' %}
+  {% include "components/global_sidebar.html" %}
+
+  <div class="flex-grow-1 d-flex flex-column min-w-0">
+    {% include "components/app_shell_nav.html" %}
+
+    <main class="p-3 p-lg-4">
+      <nav aria-label="breadcrumb" class="mb-2">
+        <ol class="breadcrumb small mb-0">
+          <li class="breadcrumb-item"><a href="/workspaces">Workspaces</a></li>
+          <li class="breadcrumb-item active">{{ workspace.name }}</li>
+        </ol>
+      </nav>
+
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+          <h1 class="piq-title mb-1">{{ workspace.name }}</h1>
+          <p class="piq-muted small mb-0">Role: <span class="badge text-bg-light border">{{ membership.role }}</span> &middot; {{ projects|length }} projects &middot; {{ members|length }} members</p>
+        </div>
+        {% if is_admin %}
+          <button type="button" class="btn btn-sm piq-btn-primary" data-bs-toggle="modal" data-bs-target="#createProjectModal">
+            + New Project
+          </button>
+        {% endif %}
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} py-2 small">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h6 fw-semibold mb-0">Projects</h2>
+            <input id="projSearch" type="search" class="form-control form-control-sm" placeholder="Filter projects..." style="width:200px;" />
+          </div>
+
+          {% if projects %}
+            <div class="row g-3">
+              {% for p in projects %}
+                <div class="col-md-6 proj-card-item" data-name="{{ p.name|lower }}">
+                  <div class="piq-card piq-card-hover p-3 h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                      <h3 class="h6 fw-semibold mb-0">{{ p.name }}</h3>
+                      <span class="badge text-bg-light border">{{ p.industry }}</span>
+                    </div>
+                    <p class="piq-muted small mb-3">
+                      Timezone: {{ p.timezone }} &middot;
+                      SLA: {% if p.sla_seconds %}{{ (p.sla_seconds / 3600)|round(1) }}h{% else %}Auto/None{% endif %}
+                    </p>
+                    <a href="/projects/{{ p.id }}" class="btn btn-sm btn-outline-primary mt-auto">Open Project</a>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="piq-card p-4 text-center"><p class="piq-muted small mb-0">No projects in this workspace yet.</p></div>
+          {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+          <div id="members" class="piq-card p-3 mb-3">
+            <h2 class="h6 fw-semibold mb-3">Members ({{ members|length }})</h2>
+            <ul class="list-unstyled small mb-3">
+              {% for m in members %}
+                <li class="d-flex align-items-center justify-content-between py-2 border-bottom">
+                  <div>
+                    <div class="fw-medium">{{ m.user.display_name }}</div>
+                    <div class="piq-muted" style="font-size:12px;">{{ m.user.email }}</div>
+                  </div>
+                  <span class="badge text-bg-light border">{{ m.role }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+
+            {% if is_admin %}
+              <form method="post" action="/workspaces/{{ workspace.id }}/members" class="vstack gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <label for="member_email" class="form-label small fw-medium mb-0">Add member by email</label>
+                <input id="member_email" type="email" name="email" class="form-control form-control-sm" placeholder="colleague@company.com" required />
+                <div class="d-flex gap-2">
+                  <select name="role" class="form-select form-select-sm" aria-label="Role">
+                    <option value="viewer">Viewer</option>
+                    <option value="analyst" selected>Analyst</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                  <button type="submit" class="btn btn-sm piq-btn-primary">Add</button>
+                </div>
+              </form>
+            {% endif %}
+          </div>
+
+          {% if is_admin and audit_logs %}
+            <div class="piq-card p-3">
+              <h2 class="h6 fw-semibold mb-2">Recent Audit Events</h2>
+              <ul class="list-unstyled small mb-0">
+                {% for log in audit_logs %}
+                  <li class="py-1 border-bottom d-flex justify-content-between">
+                    <span>{{ log.action }}</span>
+                    <span class="piq-muted piq-tabular">{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+{% if is_admin %}
+<div class="modal fade" id="createProjectModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <form method="post" action="/workspaces/{{ workspace.id }}/projects" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="modal-header"><h5 class="modal-title h6 fw-semibold">Create Project</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body vstack gap-2">
+        <div>
+          <label for="proj_name" class="form-label small mb-1">Project name</label>
+          <input id="proj_name" type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Order Fulfillment" required />
+        </div>
+        <div>
+          <label for="proj_industry" class="form-label small mb-1">Industry</label>
+          <select id="proj_industry" name="industry" class="form-select form-select-sm">
+            <option value="ecommerce">E-commerce</option>
+            <option value="healthcare">Healthcare</option>
+            <option value="manufacturing">Manufacturing</option>
+            <option value="banking">Banking &amp; Loans</option>
+            <option value="it_support">IT Support</option>
+            <option value="recruitment">Recruitment</option>
+            <option value="general" selected>General</option>
+          </select>
+        </div>
+        <div>
+          <label for="proj_sla" class="form-label small mb-1">SLA (hours, optional)</label>
+          <input id="proj_sla" type="number" name="sla_hours" min="1" class="form-control form-control-sm" placeholder="48" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm piq-btn-primary">Create Project</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+document.getElementById("projSearch")?.addEventListener("input", (e) => {
+  const q = e.target.value.toLowerCase();
+  document.querySelectorAll(".proj-card-item").forEach((el) => {
+    el.style.display = el.dataset.name.includes(q) ? "" : "none";
+  });
+});
+</script>
+{% endblock %}

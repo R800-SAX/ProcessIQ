@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Anomalies — {{ project.name }} — ProcessIQ{% endblock %}
+
+{% block body %}
+<div class="piq-shell">
+  {% set active_nav = 'anomalies' %}
+  {% include "components/sidebar.html" %}
+
+  <div class="flex-grow-1 d-flex flex-column">
+    <header class="piq-topbar px-4 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2 small">
+        <a href="/projects/{{ project.id }}" class="text-decoration-none piq-muted">{{ project.name }}</a>
+        <span class="piq-muted">/</span>
+        <span class="fw-semibold">Anomaly Detection</span>
+      </div>
+      {% if selected_dv %}
+        <button id="trainAnomBtn" type="button" class="btn btn-sm piq-btn-primary">Run Anomaly Scan</button>
+      {% endif %}
+    </header>
+
+    <main class="p-4">
+      {% set show_date_filters = false %}
+      {% include "components/dataset_toolbar.html" %}
+
+      <h1 class="piq-title mb-2">Unusual Cases</h1>
+      {% if model_run %}
+        <p class="piq-muted small mb-3">
+          Algorithm: {{ model_run.algorithm }} &middot; Status: {{ model_run.status }}
+          {% if model_run.payload_json.caveat %} &middot; {{ model_run.payload_json.caveat }}{% endif %}
+        </p>
+
+        {% if model_run.status == 'completed' and model_run.payload_json.anomalies %}
+          <div class="row g-3 mb-4">
+            <div class="col-lg-6">
+              <div class="piq-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h2 class="h6 fw-semibold mb-0">Anomaly Score Distribution</h2>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="ProcessIQCharts.exportChartPNG(distChart, 'anomaly_distribution.png')">PNG</button>
+                </div>
+                <canvas id="anomDistChart" height="170"></canvas>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="piq-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h2 class="h6 fw-semibold mb-0">Top 15 Cases by Anomaly Score</h2>
+                  <div class="d-flex gap-1">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="ProcessIQCharts.exportChartPNG(scoreChart, 'anomaly_scores.png')">PNG</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="exportAnomaliesCSV()">CSV</button>
+                  </div>
+                </div>
+                <canvas id="anomScoreChart" height="170"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="piq-card overflow-hidden">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle small mb-0">
+                <thead class="table-light">
+                  <tr><th>Case ID</th><th>Score</th><th>Flagged</th><th>Duration</th><th>Events</th><th>Evidence</th></tr>
+                </thead>
+                <tbody>
+                  {% for a in model_run.payload_json.anomalies[:25] %}
+                    <tr>
+                      <td class="fw-medium">{{ a.external_case_id }}</td>
+                      <td class="piq-tabular">{{ a.anomaly_score }}</td>
+                      <td>
+                        {% if a.is_flagged %}<span class="badge text-bg-danger">Outlier</span>{% else %}<span class="badge text-bg-light border">Normal</span>{% endif %}
+                      </td>
+                      <td class="piq-tabular">{{ (a.duration_seconds / 3600)|round(1) }}h</td>
+                      <td class="piq-tabular">{{ a.event_count }}</td>
+                      <td class="piq-muted">{{ a.evidence|join('; ') }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        {% else %}
+          <div class="piq-card p-4"><p class="piq-muted small mb-0">{{ model_run.payload_json.reason or 'No anomalies found.' }}</p></div>
+        {% endif %}
+      {% else %}
+        <div class="piq-card p-4"><p class="piq-muted small mb-0">Click <strong>Run Anomaly Scan</strong> to evaluate the selected dataset with IsolationForest.</p></div>
+      {% endif %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+const btn = document.getElementById("trainAnomBtn");
+if (btn) {
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    const res = await fetch("/api/v1/projects/{{ project.id }}/models/train", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token() }}" },
+      body: JSON.stringify({ dataset_version_id: "{{ selected_dv.id if selected_dv else '' }}", model_type: "anomaly_detection" })
+    });
+    if (res.ok) location.reload();
+    else btn.disabled = false;
+  });
+}
+
+{% if model_run and model_run.status == 'completed' and model_run.payload_json.anomalies %}
+const anomalies = {{ model_run.payload_json.anomalies|tojson }};
+const scoreHist = {{ (model_run.payload_json.score_histogram or {'labels': [], 'counts': []})|tojson }};
+
+const distChart = new Chart(document.getElementById("anomDistChart"), {
+  type: "bar",
+  data: {
+    labels: scoreHist.labels,
+    datasets: [{ label: "Case Count", data: scoreHist.counts, backgroundColor: "#64748B" }]
+  },
+  options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+});
+
+const top15 = anomalies.slice(0, 15);
+const scoreChart = new Chart(document.getElementById("anomScoreChart"), {
+  type: "bar",
+  data: {
+    labels: top15.map(a => a.external_case_id),
+    datasets: [{
+      label: "Anomaly Score",
+      data: top15.map(a => a.anomaly_score),
+      backgroundColor: top15.map(a => a.is_flagged ? "#B91C1C" : "#3454D1")
+    }]
+  },
+  options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+});
+
+function exportAnomaliesCSV() {
+  ProcessIQCharts.exportCSV(
+    ["Case ID", "Anomaly Score", "Flagged", "Duration (h)", "Events", "Evidence"],
+    anomalies.map(a => [a.external_case_id, a.anomaly_score, a.is_flagged, (a.duration_seconds / 3600).toFixed(2), a.event_count, a.evidence.join("; ")]),
+    "anomalies.csv"
+  );
+}
+{% endif %}
+</script>
+{% endblock %}

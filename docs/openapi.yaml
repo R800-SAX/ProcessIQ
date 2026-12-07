@@ -1,0 +1,153 @@
+openapi: 3.0.3
+info:
+  title: ProcessIQ API
+  version: 1.0.0
+  description: >
+    Business Process Intelligence & Optimization Platform REST API (v1).
+    Uses session-cookie authentication with CSRF token (`X-CSRFToken`) on state-changing requests.
+servers:
+  - url: /api/v1
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: object }
+        request_id: { type: string, nullable: true }
+paths:
+  /health/live:
+    get:
+      summary: Liveness probe
+      responses:
+        "200": { description: Service is alive }
+  /health/ready:
+    get:
+      summary: Readiness probe (database connectivity)
+      responses:
+        "200": { description: Service is ready }
+        "503": { description: Dependency unavailable }
+  /auth/register:
+    post:
+      summary: Register user account
+      responses:
+        "201": { description: User created }
+        "409": { description: Email already exists }
+        "422": { description: Validation error }
+  /auth/login:
+    post:
+      summary: Sign in and rotate session
+      responses:
+        "200": { description: Authenticated }
+        "401": { description: Invalid credentials }
+  /auth/logout:
+    post:
+      summary: Sign out
+      responses:
+        "200": { description: Logged out }
+  /auth/me:
+    get:
+      summary: Current authenticated user
+      responses:
+        "200": { description: Current user profile }
+        "401": { description: Unauthenticated }
+  /workspaces:
+    get: { summary: List user workspaces, responses: { "200": { description: Workspace list } } }
+    post: { summary: Create workspace, responses: { "201": { description: Workspace created } } }
+  /workspaces/{wid}/members:
+    get: { summary: List workspace members, responses: { "200": { description: Member list } } }
+    post: { summary: Add workspace member, responses: { "201": { description: Member added } } }
+  /workspaces/{wid}/members/{uid}:
+    patch: { summary: Update member role, responses: { "200": { description: Role updated } } }
+    delete: { summary: Remove member, responses: { "200": { description: Member removed } } }
+  /workspaces/{wid}/projects:
+    get: { summary: List workspace projects, responses: { "200": { description: Project list } } }
+    post: { summary: Create project, responses: { "201": { description: Project created } } }
+  /projects/{pid}:
+    get: { summary: Get project details, responses: { "200": { description: Project details } } }
+    patch: { summary: Update project settings, responses: { "200": { description: Project updated } } }
+    delete: { summary: Delete project, responses: { "200": { description: Project deleted } } }
+  /projects/{pid}/datasets:
+    get: { summary: List project datasets, responses: { "200": { description: Dataset list } } }
+    post: { summary: Upload CSV/XLSX event log, responses: { "201": { description: Dataset uploaded } } }
+  /datasets/{did}/preview:
+    get: { summary: Paginated dataset preview, responses: { "200": { description: Preview rows } } }
+  /datasets/{did}/validate:
+    post: { summary: Validate column mapping & completion rules, responses: { "200": { description: Validation summary } } }
+  /datasets/{did}/commit:
+    post: { summary: Commit validated dataset version to Cases/Events, responses: { "200": { description: Committed } } }
+  /datasets/{did}/dependencies:
+    get:
+      summary: Inspect dependent cases, events, analyses, models, simulations, and reports
+      responses:
+        "200": { description: Dependency counts }
+        "404": { description: Dataset not found }
+  /datasets/{did}:
+    delete:
+      summary: Delete dataset, dependent records (with ?confirm=true), and unreferenced artifacts
+      parameters:
+        - name: confirm
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200": { description: Dataset deleted }
+        "401": { description: Authentication required }
+        "403": { description: Permission denied }
+        "404": { description: Dataset not found }
+        "409": { description: Dataset has dependent records requiring confirmation }
+  /projects/{pid}/demo:
+    post: { summary: Load synthetic demo dataset, responses: { "201": { description: Demo dataset committed } } }
+  /projects/{pid}/charts:
+    get: { summary: Dynamic Pandas/NumPy chart payloads for a single DatasetVersion and date range, responses: { "200": { description: Chart payloads } } }
+  /projects/{pid}/analyses:
+    post: { summary: Run process mining and diagnostic analysis, responses: { "202": { description: Analysis job queued/completed } } }
+  /jobs/{jid}:
+    get: { summary: Get background/eager job status, responses: { "200": { description: Job status } } }
+  /analyses/{aid}/kpis:
+    get: { summary: Get cohort KPIs, responses: { "200": { description: KPIs } } }
+  /analyses/{aid}/graph:
+    get: { summary: Get Directly-Follows Graph, responses: { "200": { description: DFG } } }
+  /analyses/{aid}/variants:
+    get: { summary: Get workflow variants, responses: { "200": { description: Variants } } }
+  /analyses/{aid}/bottlenecks:
+    get: { summary: Get ranked bottlenecks, responses: { "200": { description: Bottlenecks } } }
+  /analyses/{aid}/performance:
+    get: { summary: Get activity and resource performance, responses: { "200": { description: Performance } } }
+  /analyses/{aid}/conformance:
+    get: { summary: Get conformance results, responses: { "200": { description: Conformance } } }
+  /analyses/{aid}/root-cause:
+    get: { summary: Get Kruskal-Wallis cohort comparison, responses: { "200": { description: Root cause } } }
+  /analyses/{aid}/cases:
+    get: { summary: Paginated case list, responses: { "200": { description: Cases } } }
+  /analyses/{aid}/cases/{cid}:
+    get: { summary: Case event timeline, responses: { "200": { description: Case timeline } } }
+  /projects/{pid}/reference-workflows:
+    post: { summary: Save reference workflow transitions, responses: { "201": { description: Saved } } }
+  /projects/{pid}/models/train:
+    post: { summary: Train ML model (anomaly, regression, classification, markov), responses: { "201": { description: Model trained } } }
+  /models/{mid}:
+    get: { summary: Get model evaluation metrics & status, responses: { "200": { description: Model details } } }
+  /models/{mid}/anomalies:
+    get: { summary: Get ranked anomaly results, responses: { "200": { description: Anomaly list } } }
+  /models/{mid}/predict:
+    post: { summary: Predict remaining time, SLA risk, or next activity, responses: { "200": { description: Prediction } } }
+  /projects/{pid}/scenarios:
+    get: { summary: List simulation scenarios, responses: { "200": { description: Scenario list } } }
+    post: { summary: Create simulation scenario, responses: { "201": { description: Scenario created } } }
+  /scenarios/{sid}/run:
+    post: { summary: Run SimPy simulation replications, responses: { "201": { description: Simulation completed } } }
+  /simulations/{rid}:
+    get: { summary: Get simulation results, responses: { "200": { description: Simulation results } } }
+  /analyses/{aid}/recommendations:
+    get: { summary: Get deterministic evidence-backed recommendations, responses: { "200": { description: Recommendations } } }
+  /projects/{pid}/ai/chat:
+    post: { summary: Ask AI assistant grounded in aggregate evidence, responses: { "200": { description: Assistant response } } }
+  /projects/{pid}/reports:
+    get: { summary: List generated reports, responses: { "200": { description: Report list } } }
+    post: { summary: Generate PDF, CSV, or XLSX report, responses: { "201": { description: Report generated } } }
+  /reports/{rid}/download:
+    get: { summary: Download authorized report file, responses: { "200": { description: File stream } } }

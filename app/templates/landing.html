@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}ProcessIQ — Business Process Intelligence{% endblock %}
+
+{% block body %}
+<header class="border-bottom bg-white">
+  <div class="container py-3 d-flex align-items-center justify-content-between">
+    <a href="/" class="text-decoration-none d-flex align-items-center gap-2 fw-semibold text-dark">
+      <i data-lucide="git-branch" style="width:20px;height:20px;color:#3454D1;"></i>
+      <span>ProcessIQ</span>
+    </a>
+    <nav class="d-flex align-items-center gap-3">
+      <a href="/api/v1/health/live" class="text-decoration-none piq-muted small">System Status</a>
+      {% if current_user.is_authenticated %}
+        <a href="/workspaces" class="btn btn-sm piq-btn-primary px-3">Workspaces</a>
+      {% else %}
+        <a href="/login" class="text-decoration-none small fw-medium text-dark">Sign in</a>
+        <a href="/register" class="btn btn-sm piq-btn-primary px-3">Get started</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+<main class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="piq-card p-4 p-md-5 mb-4">
+        <p class="text-uppercase small fw-semibold mb-2" style="color:#3454D1;letter-spacing:0.05em;">
+          Operational Intelligence
+        </p>
+        <h1 class="piq-title mb-3">
+          Turn timestamped event logs into clear process decisions.
+        </h1>
+        <p class="piq-muted mb-4">
+          ProcessIQ discovers actual workflows from CSV and XLSX event logs, measures cycle times and
+          rework, flags bottlenecks and conformance deviations, and supports what-if simulation.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          {% if current_user.is_authenticated %}
+            <a href="/workspaces" class="btn piq-btn-primary px-3 py-2">
+              Open Workspaces
+            </a>
+          {% else %}
+            <a href="/register" class="btn piq-btn-primary px-3 py-2">
+              Create Workspace
+            </a>
+            <a href="/login" class="btn btn-outline-secondary px-3 py-2">
+              Sign in
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="piq-card p-3 h-100">
+            <div class="d-flex align-items-center gap-2 mb-2 fw-semibold">
+              <i data-lucide="network" style="width:18px;height:18px;color:#3454D1;"></i>
+              <span>Process Discovery</span>
+            </div>
+            <p class="piq-muted small mb-0">
+              Directly-follows graphs, variant distributions, and deterministic event ordering.
+            </p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="piq-card p-3 h-100">
+            <div class="d-flex align-items-center gap-2 mb-2 fw-semibold">
+              <i data-lucide="activity" style="width:18px;height:18px;color:#3454D1;"></i>
+              <span>Bottlenecks &amp; SLA</span>
+            </div>
+            <p class="piq-muted small mb-0">
+              Inter-event gap analysis, rework detection, and cohort-aware KPI reporting.
+            </p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="piq-card p-3 h-100">
+            <div class="d-flex align-items-center gap-2 mb-2 fw-semibold">
+              <i data-lucide="sliders" style="width:18px;height:18px;color:#3454D1;"></i>
+              <span>What-If Simulation</span>
+            </div>
+            <p class="piq-muted small mb-0">
+              Discrete-event simulation with reproducible seeds and explicit assumptions.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+{% endblock %}

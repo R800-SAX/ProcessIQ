@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}{{ section|title }} — ProcessIQ{% endblock %}
+
+{% block body %}
+<div class="piq-shell">
+  {% include "components/global_sidebar.html" %}
+
+  <div class="flex-grow-1 d-flex flex-column min-w-0">
+    {% include "components/app_shell_nav.html" %}
+
+    <main class="p-3 p-lg-4">
+      {% if section == 'projects' %}
+        <h1 class="piq-title mb-3">All Projects ({{ recent_projects|length }})</h1>
+        <div class="piq-card p-3">
+          {% if recent_projects %}
+            <div class="table-responsive">
+              <table class="table table-hover table-sm align-middle small mb-0">
+                <thead class="table-light"><tr><th>Project</th><th>Workspace</th><th>Industry</th><th>Datasets</th><th>Events</th><th>Status</th><th class="text-end">Open</th></tr></thead>
+                <tbody>
+                  {% for rp in recent_projects %}
+                    <tr class="searchable-row">
+                      <td class="fw-medium">{{ rp.project.name }}</td>
+                      <td class="piq-muted">{{ rp.workspace_name }}</td>
+                      <td class="piq-muted">{{ rp.project.industry }}</td>
+                      <td class="piq-tabular">{{ rp.dataset_count }}</td>
+                      <td class="piq-tabular">{{ "{:,}".format(rp.event_count) }}</td>
+                      <td><span class="badge text-bg-light border">{{ rp.analysis_status }}</span></td>
+                      <td class="text-end"><a href="/projects/{{ rp.project.id }}" class="btn btn-sm btn-outline-primary">Open</a></td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="piq-muted small mb-0">No projects yet. Create one inside a workspace.</p>
+          {% endif %}
+        </div>
+
+      {% elif section == 'datasets' %}
+        <h1 class="piq-title mb-3">Committed Datasets ({{ all_datasets|length }})</h1>
+        <div class="piq-card p-3">
+          {% if all_datasets %}
+            <div class="table-responsive">
+              <table class="table table-hover table-sm align-middle small mb-0">
+                <thead class="table-light"><tr><th>Dataset</th><th>Project</th><th>Rows</th><th>Status</th><th class="text-end">Explore</th></tr></thead>
+                <tbody>
+                  {% for dv in all_datasets %}
+                    <tr class="searchable-row">
+                      <td class="fw-medium">{{ dv.dataset.name }}</td>
+                      <td class="piq-muted">{{ dv.dataset.project.name }}</td>
+                      <td class="piq-tabular">{{ "{:,}".format(dv.row_count) }}</td>
+                      <td><span class="badge text-bg-success">{{ dv.status }}</span></td>
+                      <td class="text-end text-nowrap">
+                        <a href="/projects/{{ dv.dataset.project_id }}/data?dv={{ dv.id }}" class="btn btn-sm btn-outline-primary">Open Data</a>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="piq-muted small mb-0">No committed datasets yet.</p>
+          {% endif %}
+        </div>
+
+      {% elif section == 'analytics' %}
+        <h1 class="piq-title mb-3">Analytics Overview</h1>
+        {% if latest_analytics %}
+          <div class="piq-card p-3">
+            <h2 class="h6 fw-semibold mb-1">{{ latest_analytics.project.name }} — {{ latest_analytics.dataset_name }}</h2>
+            <p class="piq-muted small mb-3">{{ "{:,}".format(latest_analytics.event_count) }} events &middot; SLA: {{ latest_analytics.sla_label }}</p>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="/projects/{{ latest_analytics.project.id }}" class="btn btn-sm piq-btn-primary">Overview</a>
+              <a href="/projects/{{ latest_analytics.project.id }}/explorer" class="btn btn-sm btn-outline-primary">Process Explorer</a>
+              <a href="/projects/{{ latest_analytics.project.id }}/performance" class="btn btn-sm btn-outline-primary">Performance</a>
+              <a href="/projects/{{ latest_analytics.project.id }}/bottlenecks" class="btn btn-sm btn-outline-primary">Bottlenecks</a>
+            </div>
+          </div>
+        {% else %}
+          <div class="piq-card p-3"><p class="piq-muted small mb-0">No saved analyses yet.</p></div>
+        {% endif %}
+
+      {% elif section == 'reports' %}
+        <h1 class="piq-title mb-3">Report Centre ({{ recent_reports|length }})</h1>
+        <div class="piq-card p-3">
+          {% if recent_reports %}
+            <div class="table-responsive">
+              <table class="table table-hover table-sm align-middle small mb-0">
+                <thead class="table-light"><tr><th>Title</th><th>Project</th><th>Dataset</th><th>Format</th><th>Created</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                  {% for r in recent_reports %}
+                    <tr class="searchable-row">
+                      <td class="fw-medium">{{ r.title }}</td>
+                      <td class="piq-muted">{{ r.project_name }}</td>
+                      <td class="piq-muted">{{ r.dataset_name }}</td>
+                      <td><span class="badge text-bg-light border text-uppercase">{{ r.format }}</span></td>
+                      <td class="piq-muted piq-tabular">{{ r.created_at }}</td>
+                      <td class="text-end text-nowrap">
+                        {% if r.format == 'pdf' %}
+                          <a href="/api/v1/reports/{{ r.id }}/preview" target="_blank" class="btn btn-sm btn-outline-secondary">Preview</a>
+                        {% endif %}
+                        <a href="/api/v1/reports/{{ r.id }}/download" class="btn btn-sm btn-outline-primary">Download</a>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="piq-muted small mb-0">No reports generated yet.</p>
+          {% endif %}
+        </div>
+
+      {% elif section == 'settings' %}
+        <h1 class="piq-title mb-3">Account Settings</h1>
+        <div class="piq-card p-3" style="max-width:520px;">
+          <div class="mb-2 small"><span class="piq-muted">Display Name:</span> <strong>{{ current_user.display_name }}</strong></div>
+          <div class="mb-2 small"><span class="piq-muted">Email:</span> <strong>{{ current_user.email }}</strong></div>
+          <div class="small"><span class="piq-muted">Workspaces:</span> <strong>{{ kpis.total_workspaces }}</strong></div>
+        </div>
+
+      {% else %}
+        <h1 class="piq-title mb-3">Help &amp; Documentation</h1>
+        <div class="piq-card p-4">
+          <h2 class="h6 fw-semibold mb-2">ProcessIQ Workflow</h2>
+          <p class="small piq-muted mb-2">1. Create a Workspace and Project &rarr; 2. Upload CSV/XLSX or load a synthetic demo log &rarr; 3. Validate &amp; Commit &rarr; 4. Explore DFG, Performance, Bottlenecks, ML Models, SimPy Simulation, and Corporate PDF/Excel Reports.</p>
+          <a href="/api/v1/health/ready" target="_blank" class="btn btn-sm btn-outline-primary">Check API Readiness</a>
+        </div>
+      {% endif %}
+    </main>
+  </div>
+</div>
+{% endblock %}

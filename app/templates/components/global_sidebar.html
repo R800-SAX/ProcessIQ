@@ -1,0 +1,66 @@
+<aside id="globalSidebar" class="piq-sidebar d-none d-lg-flex p-3">
+  <div class="d-flex align-items-center justify-content-between mb-4 px-1">
+    <a href="/workspaces" class="text-decoration-none d-flex align-items-center gap-2 fw-semibold text-dark">
+      <span class="d-inline-flex align-items-center justify-content-center rounded-2" style="width:28px;height:28px;background:#3454D1;color:#fff;">
+        <i data-lucide="git-branch" style="width:16px;height:16px;"></i>
+      </span>
+      <span class="piq-nav-text">ProcessIQ</span>
+    </a>
+    <button type="button" class="btn btn-sm btn-link text-muted p-0" onclick="document.getElementById('globalSidebar').classList.toggle('collapsed')" title="Toggle sidebar">
+      <i data-lucide="panel-left-close" style="width:16px;height:16px;"></i>
+    </button>
+  </div>
+
+  <nav class="vstack gap-1 flex-grow-1" aria-label="Global navigation">
+    <a href="/workspaces" class="piq-nav-link {% if global_nav == 'home' %}active{% endif %}">
+      <i data-lucide="home" style="width:16px;height:16px;"></i>
+      <span class="piq-nav-text">Home</span>
+    </a>
+    <a href="/workspaces#workspaces-section" class="piq-nav-link {% if global_nav == 'workspaces' %}active{% endif %}">
+      <i data-lucide="layers" style="width:16px;height:16px;"></i>
+      <span class="piq-nav-text">Workspaces</span>
+    </a>
+    <a href="/projects" class="piq-nav-link {% if global_nav == 'projects' %}active{% endif %}">
+      <i data-lucide="folder-kanban" style="width:16px;height:16px;"></i>
+      <span class="piq-nav-text">All Projects</span>
+    </a>
+    <a href="/datasets" class="piq-nav-link {% if global_nav == 'datasets' %}active{% endif %}">
+      <i data-lucide="database" style="width:16px;height:16px;"></i>
+      <span class="piq-nav-text">Datasets</span>
+    </a>
+    <a href="/analytics" class="piq-nav-link {% if global_nav == 'analytics' %}active{% endif %}">
+      <i data-lucide="bar-chart-3" style="width:16px;height:16px;"></i>
+      <span class="piq-nav-text">Analytics</span>
+    </a>
+    <a href="/reports" class="piq-nav-link {% if global_nav == 'reports' %}active{% endif %}">
+      <i data-lucide="file-text" style="width:16px;height:16px;"></i>
+      <span class="piq-nav-text">Reports</span>
+    </a>
+    <div class="border-top my-2"></div>
+    <a href="/settings" class="piq-nav-link {% if global_nav == 'settings' %}active{% endif %}">
+      <i data-lucide="settings" style="width:16px;height:16px;"></i>
+      <span class="piq-nav-text">Settings</span>
+    </a>
+    <a href="/help" class="piq-nav-link {% if global_nav == 'help' %}active{% endif %}">
+      <i data-lucide="help-circle" style="width:16px;height:16px;"></i>
+      <span class="piq-nav-text">Help &amp; Docs</span>
+    </a>
+  </nav>
+</aside>
+
+<div class="offcanvas offcanvas-start" tabindex="-1" id="mobileGlobalSidebar" aria-label="Mobile Navigation">
+  <div class="offcanvas-header border-bottom">
+    <h5 class="offcanvas-title fw-semibold">ProcessIQ</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  </div>
+  <div class="offcanvas-body vstack gap-1">
+    <a href="/workspaces" class="piq-nav-link">Home</a>
+    <a href="/workspaces#workspaces-section" class="piq-nav-link">Workspaces</a>
+    <a href="/projects" class="piq-nav-link">All Projects</a>
+    <a href="/datasets" class="piq-nav-link">Datasets</a>
+    <a href="/analytics" class="piq-nav-link">Analytics</a>
+    <a href="/reports" class="piq-nav-link">Reports</a>
+    <a href="/settings" class="piq-nav-link">Settings</a>
+    <a href="/help" class="piq-nav-link">Help &amp; Docs</a>
+  </div>
+</div>

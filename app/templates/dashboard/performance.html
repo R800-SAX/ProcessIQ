@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+{% block title %}Performance — {{ project.name }} — ProcessIQ{% endblock %}
+
+{% block body %}
+<div class="piq-shell">
+  {% set active_nav = 'performance' %}
+  {% include "components/sidebar.html" %}
+
+  <div class="flex-grow-1 d-flex flex-column">
+    <header class="piq-topbar px-4 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2 small">
+        <a href="/projects/{{ project.id }}" class="text-decoration-none piq-muted">{{ project.name }}</a>
+        <span class="piq-muted">/</span>
+        <span class="fw-semibold">Performance &amp; Workload</span>
+      </div>
+      <span class="small piq-muted">Filtered events: <strong class="piq-tabular">{{ filtered_event_count }}</strong></span>
+    </header>
+
+    <main class="p-4">
+      {% set show_date_filters = true %}
+      {% include "components/dataset_toolbar.html" %}
+
+      <h1 class="piq-title mb-3">Performance &amp; Workload</h1>
+      {% if performance and kpis and kpis.total_cases > 0 %}
+        <div class="row g-3 mb-4">
+          <div class="col-lg-6">
+            <div class="piq-card p-3 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-semibold mb-0">Activity Frequency</h2>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="ProcessIQCharts.exportChartPNG(actChart, 'activity_frequency.png')">PNG</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="exportActivitiesCSV()">CSV</button>
+                </div>
+              </div>
+              <canvas id="activityFreqChart" height="190"></canvas>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="piq-card p-3 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-semibold mb-0">{{ kpis.cycle_time_histogram.metric_label }}</h2>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="ProcessIQCharts.exportChartPNG(histChart, 'cycle_time_histogram.png')">PNG</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="exportHistogramCSV()">CSV</button>
+                </div>
+              </div>
+              <canvas id="cycleHistChart" height="190"></canvas>
+            </div>
+          </div>
+
+          <div class="col-lg-8">
+            <div class="piq-card p-3 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-semibold mb-0">Daily Throughput</h2>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="ProcessIQCharts.exportChartPNG(throughputChart, 'daily_throughput.png')">PNG</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="exportThroughputCSV()">CSV</button>
+                </div>
+              </div>
+              <canvas id="throughputLineChart" height="150"></canvas>
+            </div>
+          </div>
+
+          <div class="col-lg-4">
+            <div class="piq-card p-3 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-semibold mb-0">SLA Performance</h2>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="ProcessIQCharts.exportChartPNG(slaChart, 'sla_performance.png')">PNG</button>
+              </div>
+              {% if kpis.sla_breakdown.available %}
+                <canvas id="slaDonutChart" height="190"></canvas>
+              {% else %}
+                <p class="piq-muted small mb-0">
+                  SLA breakdown unavailable (configure project SLA hours and completion rules to evaluate SLA compliance).
+                </p>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="col-12">
+            <div class="piq-card p-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                  <h2 class="h6 fw-semibold mb-0">Resource Workload</h2>
+                  <p class="piq-muted mb-0" style="font-size:12px;">{{ performance.workload_note }}</p>
+                </div>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="ProcessIQCharts.exportChartPNG(resChart, 'resource_workload.png')">PNG</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="exportResourcesCSV()">CSV</button>
+                </div>
+              </div>
+              <canvas id="resourceChart" height="110"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-lg-7">
+            <div class="piq-card p-3 h-100">
+              <h2 class="h6 fw-semibold mb-3">Activity Statistics</h2>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle small mb-0">
+                  <thead class="table-light">
+                    <tr><th>Activity</th><th>Events</th><th>Cases</th><th>Median Gap</th><th>P90 Gap</th></tr>
+                  </thead>
+                  <tbody>
+                    {% for a in performance.activities %}
+                      <tr>
+                        <td class="fw-medium">{{ a.activity }}</td>
+                        <td class="piq-tabular">{{ a.event_count }}</td>
+                        <td class="piq-tabular">{{ a.case_count }}</td>
+                        <td class="piq-tabular">{% if a.median_incoming_gap_seconds is not none %}{{ (a.median_incoming_gap_seconds / 3600)|round(1) }}h{% else %}—{% endif %}</td>
+                        <td class="piq-tabular">{% if a.p90_incoming_gap_seconds is not none %}{{ (a.p90_incoming_gap_seconds / 3600)|round(1) }}h{% else %}—{% endif %}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-5">
+            <div class="piq-card p-3 h-100">
+              <h2 class="h6 fw-semibold mb-2">Resource Table</h2>
+              <div class="table-responsive" style="max-height:320px;overflow:auto;">
+                <table class="table table-sm align-middle small mb-0">
+                  <thead class="table-light"><tr><th>Resource</th><th>Events</th><th>Cases</th></tr></thead>
+                  <tbody>
+                    {% for r in performance.resources %}
+                      <tr><td>{{ r.resource }}</td><td class="piq-tabular">{{ r.event_count }}</td><td class="piq-tabular">{{ r.case_count }}</td></tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {% if root_cause and root_cause.groups %}
+          <div class="piq-card p-3">
+            <h2 class="h6 fw-semibold mb-1">Cohort Cycle-Time Comparison (Kruskal-Wallis)</h2>
+            <p class="piq-muted small mb-2">
+              H = {{ root_cause.kruskal_h }}, p = {{ root_cause.p_value }} &middot; {{ root_cause.caveat }}
+            </p>
+            <div class="table-responsive">
+              <table class="table table-sm align-middle small mb-0">
+                <thead class="table-light"><tr><th>Group</th><th>Completed Cases</th><th>Median</th><th>P90</th></tr></thead>
+                <tbody>
+                  {% for g in root_cause.groups %}
+                    <tr>
+                      <td class="fw-medium">{{ g.group }}</td>
+                      <td class="piq-tabular">{{ g.sample_count }}</td>
+                      <td class="piq-tabular">{{ (g.median_seconds / 3600)|round(1) }}h</td>
+                      <td class="piq-tabular">{{ (g.p90_seconds / 3600)|round(1) }}h</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="piq-card p-4"><p class="piq-muted small mb-0">No events available for the selected dataset and filters.</p></div>
+      {% endif %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% if performance and kpis and kpis.total_cases > 0 %}
+<script>
+const perf = {{ performance|tojson }};
+const kpis = {{ kpis|tojson }};
+
+const actChart = new Chart(document.getElementById("activityFreqChart"), {
+  type: "bar",
+  data: {
+    labels: perf.activities.map(a => a.activity),
+    datasets: [{ label: "Event Count", data: perf.activities.map(a => a.event_count), backgroundColor: "#3454D1" }]
+  },
+  options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+});
+
+const histChart = new Chart(document.getElementById("cycleHistChart"), {
+  type: "bar",
+  data: {
+    labels: kpis.cycle_time_histogram.labels,
+    datasets: [{ label: "Cases", data: kpis.cycle_time_histogram.counts, backgroundColor: "#64748B" }]
+  },
+  options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+});
+
+const throughputChart = new Chart(document.getElementById("throughputLineChart"), {
+  type: "line",
+  data: {
+    labels: kpis.trends.map(t => t.date),
+    datasets: [
+      { label: "Started Cases", data: kpis.trends.map(t => t.started_cases), borderColor: "#3454D1", tension: 0.2 },
+      { label: "Completed Cases", data: kpis.trends.map(t => t.completed_cases), borderColor: "#15803D", tension: 0.2 }
+    ]
+  },
+  options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+});
+
+let slaChart = null;
+if (kpis.sla_breakdown.available) {
+  slaChart = new Chart(document.getElementById("slaDonutChart"), {
+    type: "doughnut",
+    data: {
+      labels: ["Within SLA", "Breached", "Ongoing Overdue"],
+      datasets: [{
+        data: [kpis.sla_breakdown.within_sla, kpis.sla_breakdown.breached, kpis.sla_breakdown.ongoing_overdue],
+        backgroundColor: ["#15803D", "#B91C1C", "#B45309"]
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+  });
+}
+
+const topRes = perf.resources.slice(0, 15);
+const resChart = new Chart(document.getElementById("resourceChart"), {
+  type: "bar",
+  data: {
+    labels: topRes.map(r => r.resource),
+    datasets: [
+      { label: "Events", data: topRes.map(r => r.event_count), backgroundColor: "#3454D1" },
+      { label: "Cases", data: topRes.map(r => r.case_count), backgroundColor: "#94A3B8" }
+    ]
+  },
+  options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+});
+
+function exportActivitiesCSV() {
+  ProcessIQCharts.exportCSV(
+    ["Activity", "Event Count", "Case Count", "Median Incoming Gap (s)", "P90 Incoming Gap (s)"],
+    perf.activities.map(a => [a.activity, a.event_count, a.case_count, a.median_incoming_gap_seconds ?? "", a.p90_incoming_gap_seconds ?? ""]),
+    "activity_frequency.csv"
+  );
+}
+function exportHistogramCSV() {
+  ProcessIQCharts.exportCSV(
+    ["Duration Bucket", "Case Count"],
+    kpis.cycle_time_histogram.labels.map((lbl, i) => [lbl, kpis.cycle_time_histogram.counts[i]]),
+    "cycle_time_histogram.csv"
+  );
+}
+function exportThroughputCSV() {
+  ProcessIQCharts.exportCSV(
+    ["Date", "Started Cases", "Completed Cases"],
+    kpis.trends.map(t => [t.date, t.started_cases, t.completed_cases]),
+    "daily_throughput.csv"
+  );
+}
+function exportResourcesCSV() {
+  ProcessIQCharts.exportCSV(
+    ["Resource", "Events", "Cases"],
+    perf.resources.map(r => [r.resource, r.event_count, r.case_count]),
+    "resource_workload.csv"
+  );
+}
+</script>
+{% endif %}
+{% endblock %}

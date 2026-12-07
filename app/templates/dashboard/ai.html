@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}AI Insights — {{ project.name }} — ProcessIQ{% endblock %}
+
+{% block body %}
+<div class="piq-shell">
+  {% set active_nav = 'ai' %}
+  {% include "components/sidebar.html" %}
+
+  <div class="flex-grow-1 d-flex flex-column">
+    <header class="piq-topbar px-4 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2 small">
+        <a href="/projects/{{ project.id }}" class="text-decoration-none piq-muted">{{ project.name }}</a>
+        <span class="piq-muted">/</span>
+        <span class="fw-semibold">AI Insights &amp; Recommendations</span>
+      </div>
+      <span class="badge text-bg-{{ 'success' if ai_status.connected else 'light border' }}">
+        {{ ai_status.status_label }}
+      </span>
+    </header>
+
+    <main class="p-4">
+      {% set show_date_filters = false %}
+      {% include "components/dataset_toolbar.html" %}
+
+      <h1 class="piq-title mb-2">Evidence-Backed Recommendations</h1>
+      <p class="piq-muted small mb-3">Provider: <strong>{{ ai_status.provider }}</strong> ({{ ai_status.model }})</p>
+
+      {% if recommendations %}
+        <div class="row g-3 mb-4">
+          {% for r in recommendations %}
+            <div class="col-md-6">
+              <div class="piq-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="badge text-bg-light border">{{ r.evidence_id }}</span>
+                  <span class="badge text-bg-{{ 'danger' if r.priority == 'high' else ('warning' if r.priority == 'medium' else 'secondary') }}">{{ r.priority }}</span>
+                </div>
+                <h2 class="h6 fw-semibold mb-1">{{ r.title }}</h2>
+                <div class="small fw-medium mb-2" style="color:#3454D1;">{{ r.metric_value }}</div>
+                <p class="small mb-1">{{ r.suggested_action }}</p>
+                <p class="piq-muted mb-0" style="font-size:12px;">Limitation: {{ r.limitation }}</p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="piq-card p-4 mb-4"><p class="piq-muted small mb-0">Save an analysis snapshot from <a href="/projects/{{ project.id }}">Overview</a> to generate recommendations.</p></div>
+      {% endif %}
+
+      <div class="piq-card p-3">
+        <h2 class="h6 fw-semibold mb-2">Ask ProcessIQ Assistant</h2>
+        <form id="aiForm" class="d-flex gap-2 mb-3">
+          <input id="aiQuestion" type="text" class="form-control form-control-sm" placeholder="e.g. What is the main bottleneck and how should we address it?" required />
+          <button type="submit" class="btn btn-sm piq-btn-primary">Ask</button>
+        </form>
+        <pre id="aiAnswer" class="small piq-muted mb-0" style="white-space:pre-wrap;font-family:inherit;"></pre>
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+document.getElementById("aiForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const out = document.getElementById("aiAnswer");
+  out.textContent = "Analyzing evidence...";
+  const res = await fetch("/api/v1/projects/{{ project.id }}/ai/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token() }}" },
+    body: JSON.stringify({ question: document.getElementById("aiQuestion").value })
+  });
+  const body = await res.json();
+  out.textContent = body.data?.answer || body.error?.message || "Unable to respond.";
+});
+</script>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Simulation Studio — {{ project.name }} — ProcessIQ{% endblock %}
+
+{% block body %}
+<div class="piq-shell">
+  {% set active_nav = 'simulation' %}
+  {% include "components/sidebar.html" %}
+
+  <div class="flex-grow-1 d-flex flex-column">
+    <header class="piq-topbar px-4 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2 small">
+        <a href="/projects/{{ project.id }}" class="text-decoration-none piq-muted">{{ project.name }}</a>
+        <span class="piq-muted">/</span>
+        <span class="fw-semibold">Simulation Studio</span>
+      </div>
+    </header>
+
+    <main class="p-4">
+      {% set show_date_filters = false %}
+      {% include "components/dataset_toolbar.html" %}
+
+      <h1 class="piq-title mb-3">What-If Simulation (SimPy)</h1>
+      {% if latest_run %}
+        <div class="piq-card p-3 mb-4">
+          <h2 class="h6 fw-semibold mb-3">Run New Scenario</h2>
+          <form id="simForm" class="row g-2 align-items-end">
+            <div class="col-md-3">
+              <label class="form-label small mb-1">Scenario Name</label>
+              <input id="simName" type="text" class="form-control form-control-sm" value="Add Capacity + Speedup" required />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small mb-1">Base Capacity</label>
+              <input id="baseCap" type="number" min="1" class="form-control form-control-sm" value="2" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small mb-1">Service Multiplier</label>
+              <input id="srvMult" type="number" step="0.1" min="0.1" class="form-control form-control-sm" value="0.8" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small mb-1">Arrival Multiplier</label>
+              <input id="arrMult" type="number" step="0.1" min="0.1" class="form-control form-control-sm" value="1.0" />
+            </div>
+            <div class="col-md-3">
+              <button type="submit" class="btn btn-sm piq-btn-primary w-100">Run 30 Replications</button>
+            </div>
+          </form>
+        </div>
+
+        {% if sim_runs %}
+          {% set sr = sim_runs[0] %}
+          <div class="row g-3">
+            <div class="col-lg-6">
+              <div class="piq-card p-3 h-100">
+                <h2 class="h6 fw-semibold mb-2">Latest Comparison: {{ sr.scenario.name }}</h2>
+                <p class="piq-muted small mb-3">{{ sr.result_json.assumptions.note }}</p>
+                <div class="table-responsive">
+                  <table class="table table-sm small mb-0">
+                    <thead class="table-light">
+                      <tr><th>Metric</th><th>Baseline</th><th>Scenario</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td>Mean Completed (horizon)</td><td class="piq-tabular">{{ sr.result_json.baseline.completed_mean }}</td><td class="piq-tabular fw-semibold">{{ sr.result_json.scenario.completed_mean }}</td></tr>
+                      <tr><td>Mean Cycle Time (hours)</td><td class="piq-tabular">{{ sr.result_json.baseline.cycle_hours_mean }}h</td><td class="piq-tabular fw-semibold">{{ sr.result_json.scenario.cycle_hours_mean }}h</td></tr>
+                      <tr><td>Mean Wait Time (hours)</td><td class="piq-tabular">{{ sr.result_json.baseline.wait_hours_mean }}h</td><td class="piq-tabular fw-semibold">{{ sr.result_json.scenario.wait_hours_mean }}h</td></tr>
+                      <tr><td>Mean Utilization</td><td class="piq-tabular">{{ (sr.result_json.baseline.utilization_mean * 100)|round(1) }}%</td><td class="piq-tabular fw-semibold">{{ (sr.result_json.scenario.utilization_mean * 100)|round(1) }}%</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="piq-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h2 class="h6 fw-semibold mb-0">Baseline vs. Scenario (Hours)</h2>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="ProcessIQCharts.exportChartPNG(simChart, 'simulation_comparison.png')">PNG</button>
+                </div>
+                <canvas id="simChart" height="170"></canvas>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="piq-card p-4"><p class="piq-muted small mb-0">Save an analysis snapshot from <a href="/projects/{{ project.id }}">Overview</a> first to enable what-if simulation.</p></div>
+      {% endif %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+const form = document.getElementById("simForm");
+if (form) {
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const scenRes = await fetch("/api/v1/projects/{{ project.id }}/scenarios", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token() }}" },
+      body: JSON.stringify({
+        analysis_run_id: "{{ latest_run.id if latest_run else '' }}",
+        name: document.getElementById("simName").value,
+        parameters: {
+          base_capacity: parseInt(document.getElementById("baseCap").value, 10),
+          service_time_multiplier: parseFloat(document.getElementById("srvMult").value),
+          arrival_rate_multiplier: parseFloat(document.getElementById("arrMult").value)
+        }
+      })
+    });
+    const scenBody = await scenRes.json();
+    if (!scenRes.ok) return;
+    const runRes = await fetch(`/api/v1/scenarios/${scenBody.data.id}/run`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token() }}" },
+      body: JSON.stringify({ seed: 42, replications: 30 })
+    });
+    if (runRes.ok) location.reload();
+  });
+}
+
+let simChart = null;
+{% if sim_runs %}
+const sr = {{ sim_runs[0].result_json|tojson }};
+simChart = new Chart(document.getElementById("simChart"), {
+  type: "bar",
+  data: {
+    labels: ["Mean Cycle Time (h)", "Mean Wait Time (h)"],
+    datasets: [
+      { label: "Baseline", data: [sr.baseline.cycle_hours_mean, sr.baseline.wait_hours_mean], backgroundColor: "#64748B" },
+      { label: "Scenario", data: [sr.scenario.cycle_hours_mean, sr.scenario.wait_hours_mean], backgroundColor: "#3454D1" }
+    ]
+  },
+  options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+});
+{% endif %}
+</script>
+{% endblock %}

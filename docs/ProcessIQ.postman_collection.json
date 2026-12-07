@@ -1,0 +1,81 @@
+{
+  "info": {
+    "name": "ProcessIQ API v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:5000/api/v1" },
+    { "key": "projectId", "value": "" },
+    { "key": "datasetVersionId", "value": "" },
+    { "key": "analysisRunId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Live",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health/live" }
+    },
+    {
+      "name": "Health Ready",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health/ready" }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"demo@processiq.local\",\"password\":\"ProcessIQDemo123!\"}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "List Workspaces",
+      "request": { "method": "GET", "url": "{{baseUrl}}/workspaces" }
+    },
+    {
+      "name": "Dynamic Charts",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/projects/{{projectId}}/charts?dataset_version_id={{datasetVersionId}}"
+      }
+    },
+    {
+      "name": "Start Analysis",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"dataset_version_id\":\"{{datasetVersionId}}\"}"
+        },
+        "url": "{{baseUrl}}/projects/{{projectId}}/analyses"
+      }
+    },
+    {
+      "name": "Train Model",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"dataset_version_id\":\"{{datasetVersionId}}\",\"model_type\":\"remaining_time\"}"
+        },
+        "url": "{{baseUrl}}/projects/{{projectId}}/models/train"
+      }
+    },
+    {
+      "name": "Generate PDF Report",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"analysis_run_id\":\"{{analysisRunId}}\",\"format\":\"pdf\"}"
+        },
+        "url": "{{baseUrl}}/projects/{{projectId}}/reports"
+      }
+    }
+  ]
+}

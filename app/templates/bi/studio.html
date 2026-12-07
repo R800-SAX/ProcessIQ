@@ -1,0 +1,710 @@
+{% extends "base.html" %}
+{% block title %}BI Studio — {{ project.name }} — ProcessIQ{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack.min.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  .bi-toolbar { background: #FFFFFF; border-bottom: 1px solid #E2E8F0; padding: 8px 16px; }
+  .bi-pane { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; }
+  .bi-workspace { display: grid; grid-template-columns: 240px 1fr 290px; gap: 12px; min-height: 620px; }
+  @media (max-width: 1199.98px) { .bi-workspace { grid-template-columns: 1fr; } }
+  .grid-stack-item-content { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px; overflow: hidden; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="piq-shell">
+  {% set active_nav = 'bi' %}
+  {% include "components/sidebar.html" %}
+
+  <div class="flex-grow-1 d-flex flex-column min-w-0">
+    <!-- Top BI Studio Toolbar -->
+    <div class="bi-toolbar d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="d-flex align-items-center gap-2 small">
+        <a href="/projects/{{ project.id }}" class="text-decoration-none piq-muted">{{ project.name }}</a>
+        <span class="piq-muted">/</span>
+        <span class="fw-semibold text-dark">BI Studio</span>
+      </div>
+
+      <ul class="nav nav-pills nav-sm gap-1" id="biModeTabs" role="tablist">
+        <li class="nav-item"><button class="nav-link active py-1 px-2 small" data-bs-toggle="pill" data-bs-target="#tab-canvas" type="button">Dashboard Builder</button></li>
+        <li class="nav-item"><button class="nav-link py-1 px-2 small" data-bs-toggle="pill" data-bs-target="#tab-getdata" type="button">Get Data</button></li>
+        <li class="nav-item"><button class="nav-link py-1 px-2 small" data-bs-toggle="pill" data-bs-target="#tab-transform" type="button">Transform Data</button></li>
+        <li class="nav-item"><button class="nav-link py-1 px-2 small" data-bs-toggle="pill" data-bs-target="#tab-model" type="button">Data Model</button></li>
+        <li class="nav-item"><button class="nav-link py-1 px-2 small" data-bs-toggle="pill" data-bs-target="#tab-measures" type="button">IQ Measures</button></li>
+        <li class="nav-item"><button class="nav-link py-1 px-2 small" data-bs-toggle="pill" data-bs-target="#tab-sql" type="button">SQL Studio</button></li>
+        <li class="nav-item"><button class="nav-link py-1 px-2 small" data-bs-toggle="pill" data-bs-target="#tab-advanced" type="button">Advanced Analytics</button></li>
+      </ul>
+
+      <div class="d-flex align-items-center gap-1">
+        <button id="saveDashBtn" type="button" class="btn btn-sm piq-btn-primary">Save</button>
+        <button id="publishDashBtn" type="button" class="btn btn-sm btn-outline-primary">Publish</button>
+        <div class="dropdown">
+          <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">Export</button>
+          <ul class="dropdown-menu dropdown-menu-end small">
+            <li><button class="dropdown-item" onclick="exportDashboard('pdf')">Export PDF</button></li>
+            <li><button class="dropdown-item" onclick="exportDashboard('xlsx')">Export Excel (XLSX)</button></li>
+            <li><button class="dropdown-item" onclick="exportDashboard('csv')">Export CSV</button></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <main class="p-3 flex-grow-1">
+      <div class="tab-content">
+        <!-- 1. DASHBOARD BUILDER (3-Panel Desktop Layout) -->
+        <div class="tab-pane fade show active" id="tab-canvas">
+          <div class="bi-workspace">
+            <!-- Left Panel: Datasets, Columns & Measures -->
+            <div class="bi-pane p-3 d-flex flex-column">
+              <div class="small fw-semibold mb-2">Active BI Dataset</div>
+              <select id="activeBiDataset" class="form-select form-select-sm mb-3" onchange="onBiDatasetChange()">
+                {% for d in bi_datasets %}
+                  <option value="{{ d.id }}">{{ d.name }} ({{ d.row_count }} rows)</option>
+                {% endfor %}
+              </select>
+
+              <div class="small fw-semibold mb-1">Fields</div>
+              <div id="fieldsList" class="vstack gap-1 small mb-3" style="max-height:240px;overflow:auto;"></div>
+
+              <div class="small fw-semibold mb-1">Calculated Measures</div>
+              <div class="vstack gap-1 small mb-3" style="max-height:130px;overflow:auto;">
+                {% for m in measures %}
+                  <div class="px-2 py-1 bg-light border rounded-1 text-truncate" title="{{ m.expression }}">
+                    <span class="badge text-bg-primary me-1">fx</span>{{ m.name }}
+                  </div>
+                {% else %}
+                  <span class="piq-muted">No measures defined.</span>
+                {% endfor %}
+              </div>
+
+              <div class="small fw-semibold mb-1">Saved Dashboards</div>
+              <select id="activeDashboardSelect" class="form-select form-select-sm mb-2" onchange="loadSelectedDashboard()">
+                <option value="">+ New Unsaved Canvas</option>
+                {% for dash in dashboards %}
+                  <option value="{{ dash.id }}">{{ dash.title }} {% if dash.is_published %}(Published){% endif %}</option>
+                {% endfor %}
+              </select>
+              <div id="publishedLinkBox" class="small"></div>
+            </div>
+
+            <!-- Centre Canvas: GridStack + Multi-page Bottom Tabs -->
+            <div class="d-flex flex-column gap-2">
+              <div class="bi-pane p-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <input id="dashTitleInput" type="text" class="form-control form-control-sm fw-semibold" style="width:260px;" value="Executive BI Dashboard" />
+                <div class="d-flex gap-1">
+                  <input id="aiPromptInput" type="text" class="form-control form-control-sm" style="width:240px;" placeholder="AI: e.g. Show sales by region..." />
+                  <button type="button" class="btn btn-sm btn-outline-primary" onclick="aiGenerateChart()">AI Chart</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="aiGenerateDashboard()">AI Dashboard</button>
+                </div>
+              </div>
+
+              <div class="bi-pane p-2 flex-grow-1" style="background:#F5F7FA;min-height:500px;">
+                <div class="grid-stack" id="biGridStack"></div>
+              </div>
+
+              <div class="bi-pane p-2 d-flex align-items-center justify-content-between small">
+                <div class="d-flex align-items-center gap-1" id="pageTabsBar">
+                  <button type="button" class="btn btn-sm btn-primary" onclick="switchPage(0)">Overview</button>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addDashboardPage()">+ Add Page</button>
+              </div>
+            </div>
+
+            <!-- Right Panel: Visualization Config & Filters -->
+            <div class="bi-pane p-3 vstack gap-2">
+              <div class="small fw-semibold">Add Visualization</div>
+              <label class="small piq-muted mb-0">Chart Type</label>
+              <select id="vizType" class="form-select form-select-sm">
+                <option value="column">Column Chart</option>
+                <option value="bar">Horizontal Bar</option>
+                <option value="stacked_bar">Stacked Bar</option>
+                <option value="grouped_bar">Grouped Bar</option>
+                <option value="line">Line Chart</option>
+                <option value="area">Area Chart</option>
+                <option value="pie">Pie Chart</option>
+                <option value="donut">Donut Chart</option>
+                <option value="scatter">Scatter Plot</option>
+                <option value="bubble">Bubble Chart</option>
+                <option value="histogram">Histogram</option>
+                <option value="box">Box Plot</option>
+                <option value="heatmap">Heatmap / Matrix</option>
+                <option value="treemap">Treemap</option>
+                <option value="waterfall">Waterfall</option>
+                <option value="funnel">Funnel</option>
+                <option value="gauge">Gauge</option>
+                <option value="kpi">KPI Card</option>
+                <option value="table">Data Table</option>
+                <option value="map">Geographic Map (Lat/Lon)</option>
+              </select>
+
+              <label class="small piq-muted mb-0">X-Axis / Category / Lat</label>
+              <select id="vizX" class="form-select form-select-sm"></select>
+
+              <label class="small piq-muted mb-0">Y-Axis / Value / Lon</label>
+              <select id="vizY" class="form-select form-select-sm"></select>
+
+              <label class="small piq-muted mb-0">Legend / Series (optional)</label>
+              <select id="vizCat" class="form-select form-select-sm"><option value="">None</option></select>
+
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="small piq-muted mb-0">Aggregation</label>
+                  <select id="vizAgg" class="form-select form-select-sm">
+                    <option value="sum">Sum</option>
+                    <option value="avg">Average</option>
+                    <option value="count">Count</option>
+                    <option value="distinct_count">Distinct Count</option>
+                    <option value="min">Min</option>
+                    <option value="max">Max</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="small piq-muted mb-0">Top N (0=all)</label>
+                  <input id="vizTopN" type="number" min="0" value="0" class="form-control form-control-sm" />
+                </div>
+              </div>
+
+              <label class="small piq-muted mb-0">Title</label>
+              <input id="vizTitle" type="text" class="form-control form-control-sm" placeholder="Chart Title" />
+
+              <button type="button" class="btn btn-sm piq-btn-primary mt-1" onclick="addWidgetFromConfig()">+ Add to Canvas</button>
+
+              <hr class="my-2" />
+              <div class="small fw-semibold">Dashboard Slicer / Filter</div>
+              <select id="filterCol" class="form-select form-select-sm"></select>
+              <input id="filterSearch" type="text" class="form-control form-control-sm" placeholder="Contains value..." />
+              <div class="d-flex gap-1">
+                <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1" onclick="applyGlobalSlicer()">Apply</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetGlobalSlicer()">Reset</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. GET DATA -->
+        <div class="tab-pane fade" id="tab-getdata">
+          <div class="row g-3">
+            <div class="col-lg-5">
+              <div class="piq-card p-3 mb-3">
+                <h2 class="h6 fw-semibold mb-2">Upload File (CSV, XLSX, JSON, Parquet)</h2>
+                <form id="biUploadForm" class="vstack gap-2">
+                  <input id="biFileName" type="text" class="form-control form-control-sm" placeholder="Dataset name (optional)" />
+                  <input id="biFileInput" type="file" accept=".csv,.xlsx,.json,.parquet" class="form-control form-control-sm" required />
+                  <button type="submit" class="btn btn-sm piq-btn-primary align-self-start">Import File</button>
+                </form>
+              </div>
+              <div class="piq-card p-3">
+                <h2 class="h6 fw-semibold mb-2">Import From ProcessIQ Event Log</h2>
+                <div class="d-flex gap-2">
+                  <select id="importProcessDv" class="form-select form-select-sm">
+                    {% for dv in process_dvs %}
+                      <option value="{{ dv.id }}">{{ dv.dataset.name }} ({{ dv.row_count }} events)</option>
+                    {% endfor %}
+                  </select>
+                  <button type="button" class="btn btn-sm btn-outline-primary" onclick="importProcessLog()">Import</button>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-7">
+              <div class="piq-card p-3">
+                <h2 class="h6 fw-semibold mb-2">BI Datasets ({{ bi_datasets|length }})</h2>
+                <table class="table table-sm align-middle small mb-0">
+                  <thead class="table-light"><tr><th>Name</th><th>Source</th><th>Rows</th><th>Cols</th><th class="text-end">Actions</th></tr></thead>
+                  <tbody>
+                    {% for d in bi_datasets %}
+                      <tr>
+                        <td class="fw-medium">{{ d.name }}</td>
+                        <td class="text-uppercase piq-muted">{{ d.source_type }}</td>
+                        <td class="piq-tabular">{{ d.row_count }}</td>
+                        <td class="piq-tabular">{{ d.column_count }}</td>
+                        <td class="text-end">
+                          <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteBiDataset('{{ d.id }}')">Delete</button>
+                        </td>
+                      </tr>
+                    {% else %}
+                      <tr><td colspan="5" class="piq-muted">No BI datasets imported yet.</td></tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. TRANSFORM DATA (Power Query Style) -->
+        <div class="tab-pane fade" id="tab-transform">
+          <div class="row g-3">
+            <div class="col-lg-4">
+              <div class="piq-card p-3">
+                <h2 class="h6 fw-semibold mb-2">Add Transformation Step</h2>
+                <select id="pqOp" class="form-select form-select-sm mb-2">
+                  <option value="remove_duplicates">Remove Duplicates</option>
+                  <option value="fill_missing">Fill Missing Values</option>
+                  <option value="rename_column">Rename Column</option>
+                  <option value="filter_rows">Filter Rows</option>
+                  <option value="sort_rows">Sort Rows</option>
+                  <option value="change_type">Change Data Type</option>
+                  <option value="string_transform">Trim / Case Text</option>
+                </select>
+                <input id="pqCol" type="text" class="form-control form-control-sm mb-2" placeholder="Column name (optional)" />
+                <input id="pqVal" type="text" class="form-control form-control-sm mb-2" placeholder="Value / New Name / Operator" />
+                <div class="d-flex gap-2 mb-3">
+                  <button type="button" class="btn btn-sm btn-outline-primary" onclick="addPqStep()">+ Add Step</button>
+                  <button type="button" class="btn btn-sm piq-btn-primary" onclick="applyPqSteps()">Apply &amp; Save</button>
+                </div>
+                <div class="small fw-semibold mb-1">Applied Steps</div>
+                <ul id="pqStepsList" class="list-unstyled small mb-0"></ul>
+              </div>
+            </div>
+            <div class="col-lg-8">
+              <div class="piq-card p-3">
+                <h2 class="h6 fw-semibold mb-2">Transformation Preview (Top 50 Rows)</h2>
+                <div class="table-responsive" style="max-height:420px;overflow:auto;">
+                  <table class="table table-sm table-bordered small mb-0" id="pqPreviewTable"></table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. DATA MODEL (Cytoscape.js) -->
+        <div class="tab-pane fade" id="tab-model">
+          <div class="row g-3">
+            <div class="col-lg-8">
+              <div class="piq-card p-2" style="height:460px;"><div id="biModelCy" style="width:100%;height:100%;"></div></div>
+            </div>
+            <div class="col-lg-4">
+              <div class="piq-card p-3 vstack gap-2">
+                <h2 class="h6 fw-semibold mb-1">Create Table Relationship</h2>
+                <select id="relFromDs" class="form-select form-select-sm">{% for d in bi_datasets %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+                <input id="relFromCol" type="text" class="form-control form-control-sm" placeholder="Foreign Key column" />
+                <select id="relToDs" class="form-select form-select-sm">{% for d in bi_datasets %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+                <input id="relToCol" type="text" class="form-control form-control-sm" placeholder="Primary Key column" />
+                <select id="relCard" class="form-select form-select-sm">
+                  <option value="many_to_one">Many-to-One (*:1)</option>
+                  <option value="one_to_one">One-to-One (1:1)</option>
+                </select>
+                <button type="button" class="btn btn-sm piq-btn-primary" onclick="createRelationship()">Validate &amp; Link</button>
+                <div id="relStatusMsg" class="small"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. IQ EXPRESSIONS (Calculated Measures) -->
+        <div class="tab-pane fade" id="tab-measures">
+          <div class="piq-card p-3" style="max-width:680px;">
+            <h2 class="h6 fw-semibold mb-2">IQ Expressions Formula Editor</h2>
+            <p class="piq-muted small mb-2">Safe restricted syntax (e.g. <code>DIVIDE(SUM([Profit]), SUM([Sales]), 0)</code> or <code>ROUND(AVG([Cost]), 2)</code>).</p>
+            <div class="row g-2 mb-2">
+              <div class="col-md-5"><input id="measName" type="text" class="form-control form-control-sm" placeholder="Measure Name (e.g. Profit Margin)" /></div>
+              <div class="col-md-7"><input id="measExpr" type="text" class="form-control form-control-sm font-monospace" placeholder="DIVIDE(SUM([Sales]), COUNT([Order_ID]), 0)" /></div>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="validateMeasure()">Validate Syntax</button>
+              <button type="button" class="btn btn-sm piq-btn-primary" onclick="saveMeasure()">Save Measure</button>
+            </div>
+            <div id="measMsg" class="small mt-2"></div>
+          </div>
+        </div>
+
+        <!-- 6. SQL STUDIO (DuckDB) -->
+        <div class="tab-pane fade" id="tab-sql">
+          <div class="piq-card p-3 mb-3">
+            <h2 class="h6 fw-semibold mb-2">Isolated DuckDB SQL Studio</h2>
+            <p class="piq-muted small mb-2">Read-only SELECT/WITH queries against your project BI datasets. Table names match your BI dataset names.</p>
+            <textarea id="sqlEditor" rows="4" class="form-control form-control-sm font-monospace mb-2" placeholder="SELECT * FROM &quot;ecommerce.csv&quot; LIMIT 20"></textarea>
+            <button type="button" class="btn btn-sm piq-btn-primary" onclick="runBiSql()">Execute SQL</button>
+            <div id="sqlErr" class="small text-danger mt-2"></div>
+          </div>
+          <div class="piq-card p-3">
+            <div class="table-responsive" style="max-height:360px;overflow:auto;">
+              <table class="table table-sm table-bordered small mb-0" id="sqlResultTable"></table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. ADVANCED ANALYTICS -->
+        <div class="tab-pane fade" id="tab-advanced">
+          <div class="piq-card p-3 mb-3">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <select id="advType" class="form-select form-select-sm" style="width:220px;">
+                <option value="descriptive">Descriptive Statistics</option>
+                <option value="correlation">Correlation Matrix</option>
+                <option value="pareto">Pareto / ABC Classification</option>
+              </select>
+              <input id="advCat" type="text" class="form-control form-control-sm" style="width:160px;" placeholder="Category col (Pareto)" />
+              <input id="advVal" type="text" class="form-control form-control-sm" style="width:160px;" placeholder="Value col (Pareto)" />
+              <button type="button" class="btn btn-sm piq-btn-primary" onclick="runAdvancedBi()">Run Analysis</button>
+            </div>
+          </div>
+          <div class="piq-card p-3">
+            <pre id="advOut" class="small mb-0" style="max-height:400px;overflow:auto;"></pre>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack-all.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/cytoscape@3.30.2/dist/cytoscape.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const csrfToken = "{{ csrf_token() }}";
+const projectId = "{{ project.id }}";
+const biDatasets = {{ bi_datasets|map(attribute='id')|list|tojson }};
+const dsSchemas = {
+  {% for d in bi_datasets %}
+    "{{ d.id }}": {{ d.schema_json|tojson }},
+  {% endfor %}
+};
+
+const grid = GridStack.init({ column: 12, cellHeight: 75, float: true }, "#biGridStack");
+let pagesState = [{ title: "Overview", widgets: [] }];
+let activePageIdx = 0;
+let globalFilters = [];
+let pqSteps = [];
+let currentDashId = "";
+
+function onBiDatasetChange() {
+  const did = document.getElementById("activeBiDataset").value;
+  const schema = dsSchemas[did] || [];
+  const fieldsEl = document.getElementById("fieldsList");
+  fieldsEl.innerHTML = schema.map(c =>
+    `<div class="px-2 py-1 bg-light border rounded-1 d-flex justify-content-between"><span>${c.name}</span><span class="piq-muted" style="font-size:11px;">${c.logical_type}</span></div>`
+  ).join("");
+  const opts = schema.map(c => `<option value="${c.name}">${c.name}</option>`).join("");
+  ["vizX", "vizY", "filterCol"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = opts; });
+  document.getElementById("vizCat").innerHTML = `<option value="">None</option>` + opts;
+}
+
+function addWidgetFromConfig() {
+  const did = document.getElementById("activeBiDataset").value;
+  if (!did) return window.showToast("Import a BI dataset first.", "warning");
+  const cfg = {
+    bi_dataset_id: did,
+    chart_type: document.getElementById("vizType").value,
+    x_column: document.getElementById("vizX").value,
+    y_column: document.getElementById("vizY").value,
+    category_column: document.getElementById("vizCat").value || null,
+    aggregation: document.getElementById("vizAgg").value,
+    top_n: parseInt(document.getElementById("vizTopN").value || "0", 10),
+    title: document.getElementById("vizTitle").value || `${document.getElementById("vizY").value} by ${document.getElementById("vizX").value}`
+  };
+  const widget = {
+    id: "w_" + Math.random().toString(36).slice(2, 9),
+    widget_type: cfg.chart_type === "kpi" ? "kpi" : (cfg.chart_type === "map" ? "map" : "chart"),
+    title: cfg.title,
+    layout: { x: (pagesState[activePageIdx].widgets.length % 2) * 6, y: 0, w: 6, h: 4 },
+    config: cfg
+  };
+  pagesState[activePageIdx].widgets.push(widget);
+  renderCanvas();
+}
+
+async function renderCanvas() {
+  grid.removeAll();
+  const page = pagesState[activePageIdx];
+  for (const w of page.widgets) {
+    const el = document.createElement("div");
+    el.className = "grid-stack-item";
+    el.setAttribute("gs-x", w.layout.x ?? 0);
+    el.setAttribute("gs-y", w.layout.y ?? 0);
+    el.setAttribute("gs-w", w.layout.w ?? 6);
+    el.setAttribute("gs-h", w.layout.h ?? 4);
+    el.dataset.wid = w.id;
+    el.innerHTML = `
+      <div class="grid-stack-item-content d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="small fw-semibold text-truncate">${w.title}</span>
+          <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="removeWidget('${w.id}')">&times;</button>
+        </div>
+        <div id="plot_${w.id}" class="flex-grow-1" style="min-height:200px;"></div>
+      </div>`;
+    grid.addWidget(el);
+    renderWidgetPlot(w);
+  }
+}
+
+async function renderWidgetPlot(w) {
+  const res = await fetch("/api/v1/bi/charts/query", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ bi_dataset_id: w.config.bi_dataset_id, config: w.config, filters: globalFilters })
+  });
+  const body = await res.json();
+  const target = document.getElementById(`plot_${w.id}`);
+  if (!res.ok || !target) return;
+  const data = body.data;
+  if (w.config.chart_type === "table") {
+    const cols = data.columns || [];
+    target.innerHTML = `<div class="table-responsive h-100"><table class="table table-sm small mb-0"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>${(data.rows||[]).slice(0,25).map(r=>`<tr>${cols.map(c=>`<td>${r[c]}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  } else if (w.config.chart_type === "map" && data.markers) {
+    const map = L.map(target).setView([data.markers[0]?.lat || 0, data.markers[0]?.lon || 0], 4);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
+    data.markers.slice(0, 100).forEach(m => L.circleMarker([m.lat, m.lon], { radius: 5, color: "#3454D1" }).bindPopup(m.label).addTo(map));
+  } else {
+    Plotly.newPlot(target, data.traces || [], { ...(data.layout || {}), margin: { t: 25, r: 15, l: 45, b: 40 }, paper_bgcolor: "#FFFFFF", plot_bgcolor: "#FFFFFF" }, { responsive: true });
+  }
+}
+
+function removeWidget(wid) {
+  pagesState[activePageIdx].widgets = pagesState[activePageIdx].widgets.filter(w => w.id !== wid);
+  renderCanvas();
+}
+
+function syncGridPositions() {
+  grid.engine.nodes.forEach(n => {
+    const wid = n.el.dataset.wid;
+    const w = pagesState[activePageIdx].widgets.find(x => x.id === wid);
+    if (w) w.layout = { x: n.x, y: n.y, w: n.w, h: n.h };
+  });
+}
+
+function addDashboardPage() {
+  syncGridPositions();
+  const name = prompt("Page name:", `Page ${pagesState.length + 1}`);
+  if (!name) return;
+  pagesState.push({ title: name, widgets: [] });
+  switchPage(pagesState.length - 1);
+}
+
+function switchPage(idx) {
+  syncGridPositions();
+  activePageIdx = idx;
+  document.getElementById("pageTabsBar").innerHTML = pagesState.map((p, i) =>
+    `<button type="button" class="btn btn-sm ${i === idx ? 'btn-primary' : 'btn-outline-secondary'}" onclick="switchPage(${i})">${p.title}</button>`
+  ).join("");
+  renderCanvas();
+}
+
+function applyGlobalSlicer() {
+  const col = document.getElementById("filterCol").value;
+  const val = document.getElementById("filterSearch").value;
+  globalFilters = val ? [{ column: col, type: "search", value: val }] : [];
+  pagesState[activePageIdx].widgets.forEach(renderWidgetPlot);
+}
+function resetGlobalSlicer() {
+  document.getElementById("filterSearch").value = "";
+  globalFilters = [];
+  pagesState[activePageIdx].widgets.forEach(renderWidgetPlot);
+}
+
+document.getElementById("saveDashBtn").addEventListener("click", async () => {
+  syncGridPositions();
+  const title = document.getElementById("dashTitleInput").value || "BI Dashboard";
+  const url = currentDashId ? `/api/v1/bi/dashboards/${currentDashId}` : `/api/v1/bi/projects/${projectId}/dashboards`;
+  const method = currentDashId ? "PATCH" : "POST";
+  const res = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ title, pages: pagesState, filters: globalFilters })
+  });
+  const body = await res.json();
+  if (res.ok) {
+    currentDashId = body.data.id;
+    window.showToast("Dashboard saved.", "success");
+  }
+});
+
+document.getElementById("publishDashBtn").addEventListener("click", async () => {
+  if (!currentDashId) await document.getElementById("saveDashBtn").click();
+  if (!currentDashId) return;
+  const res = await fetch(`/api/v1/bi/dashboards/${currentDashId}/publish`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ sharing_scope: "workspace" })
+  });
+  const body = await res.json();
+  if (res.ok) {
+    document.getElementById("publishedLinkBox").innerHTML = `<a href="${body.data.view_url}" target="_blank">Open Published View (v${body.data.version})</a>`;
+    window.showToast("Dashboard published.", "success");
+  }
+});
+
+async function loadSelectedDashboard() {
+  const did = document.getElementById("activeDashboardSelect").value;
+  if (!did) { currentDashId = ""; pagesState = [{ title: "Overview", widgets: [] }]; switchPage(0); return; }
+  const res = await fetch(`/api/v1/bi/dashboards/${did}`);
+  if (!res.ok) return;
+  const d = (await res.json()).data;
+  currentDashId = d.id;
+  document.getElementById("dashTitleInput").value = d.title;
+  pagesState = d.pages.length ? d.pages : [{ title: "Overview", widgets: [] }];
+  switchPage(0);
+}
+
+async function exportDashboard(fmt) {
+  if (!currentDashId) return window.showToast("Save dashboard before exporting.", "warning");
+  const res = await fetch(`/api/v1/bi/dashboards/${currentDashId}/export`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ format: fmt, filters: globalFilters })
+  });
+  if (!res.ok) return;
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `bi_dashboard.${fmt}`;
+  a.click();
+}
+
+async function aiGenerateChart() {
+  const did = document.getElementById("activeBiDataset").value;
+  const prompt = document.getElementById("aiPromptInput").value;
+  if (!did || !prompt) return;
+  const res = await fetch("/api/v1/bi/ai/generate-chart", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ bi_dataset_id: did, prompt })
+  });
+  const body = await res.json();
+  if (res.ok) {
+    const cfg = { ...body.data.config, bi_dataset_id: did };
+    pagesState[activePageIdx].widgets.push({ id: "w_" + Date.now(), widget_type: "chart", title: cfg.title, layout: { x: 0, y: 0, w: 6, h: 4 }, config: cfg });
+    renderCanvas();
+  }
+}
+
+async function aiGenerateDashboard() {
+  const did = document.getElementById("activeBiDataset").value;
+  const prompt = document.getElementById("aiPromptInput").value || "Overview Dashboard";
+  if (!did) return;
+  const res = await fetch("/api/v1/bi/ai/generate-dashboard", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ bi_dataset_id: did, prompt })
+  });
+  const body = await res.json();
+  if (res.ok) {
+    pagesState[activePageIdx].widgets = body.data.widgets.map((w, i) => ({
+      id: "w_ai_" + i,
+      widget_type: w.widget_type,
+      title: w.title,
+      layout: w.layout,
+      config: { ...w.config, bi_dataset_id: did }
+    }));
+    renderCanvas();
+  }
+}
+
+document.getElementById("biUploadForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = document.getElementById("biFileInput").files[0];
+  if (!f) return;
+  const fd = new FormData();
+  fd.append("file", f);
+  fd.append("name", document.getElementById("biFileName").value || f.name);
+  const res = await fetch(`/api/v1/bi/projects/${projectId}/datasets/import`, { method: "POST", headers: { "X-CSRFToken": csrfToken }, body: fd });
+  if (res.ok) location.reload();
+});
+
+async function importProcessLog() {
+  const dvId = document.getElementById("importProcessDv").value;
+  if (!dvId) return;
+  const res = await fetch(`/api/v1/bi/projects/${projectId}/datasets/import`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ source_type: "process_log", dataset_version_id: dvId, name: "Process Event Log" })
+  });
+  if (res.ok) location.reload();
+}
+
+async function deleteBiDataset(did) {
+  if (!confirm("Delete this BI dataset?")) return;
+  const res = await fetch(`/api/v1/bi/datasets/${did}`, { method: "DELETE", headers: { "X-CSRFToken": csrfToken } });
+  if (res.ok) location.reload();
+}
+
+async function addPqStep() {
+  pqSteps.push({ op: document.getElementById("pqOp").value, params: { column: document.getElementById("pqCol").value, value: document.getElementById("pqVal").value } });
+  renderPqSteps();
+  const did = document.getElementById("activeBiDataset").value;
+  const res = await fetch("/api/v1/bi/transformations/preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ bi_dataset_id: did, steps: pqSteps })
+  });
+  if (res.ok) {
+    const d = (await res.json()).data;
+    document.getElementById("pqPreviewTable").innerHTML =
+      "<thead><tr>" + d.columns.map(c=>`<th>${c}</th>`).join("") + "</tr></thead><tbody>" +
+      d.rows.map(r=>"<tr>"+d.columns.map(c=>`<td>${r[c]}</td>`).join("")+"</tr>").join("") + "</tbody>";
+  }
+}
+function renderPqSteps() {
+  document.getElementById("pqStepsList").innerHTML = pqSteps.map((s, i) =>
+    `<li class="py-1 border-bottom d-flex justify-content-between"><span>${i+1}. ${s.op} (${s.params.column||''})</span><button class="btn btn-sm btn-link text-danger p-0" onclick="pqSteps.splice(${i},1);renderPqSteps()">&times;</button></li>`
+  ).join("");
+}
+async function applyPqSteps() {
+  const did = document.getElementById("activeBiDataset").value;
+  const res = await fetch("/api/v1/bi/transformations/apply", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ bi_dataset_id: did, steps: pqSteps })
+  });
+  if (res.ok) location.reload();
+}
+
+async function validateMeasure() {
+  const did = document.getElementById("activeBiDataset").value;
+  const res = await fetch("/api/v1/bi/measures/validate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ bi_dataset_id: did, expression: document.getElementById("measExpr").value })
+  });
+  const b = await res.json();
+  document.getElementById("measMsg").textContent = b.data.valid ? "Valid IQ Expression." : b.data.error;
+}
+async function saveMeasure() {
+  const did = document.getElementById("activeBiDataset").value;
+  const res = await fetch(`/api/v1/bi/projects/${projectId}/measures`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ bi_dataset_id: did, name: document.getElementById("measName").value, expression: document.getElementById("measExpr").value })
+  });
+  if (res.ok) location.reload();
+}
+
+async function runBiSql() {
+  const errEl = document.getElementById("sqlErr");
+  errEl.textContent = "";
+  const res = await fetch(`/api/v1/bi/projects/${projectId}/sql/execute`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ sql: document.getElementById("sqlEditor").value })
+  });
+  const b = await res.json();
+  if (!res.ok) { errEl.textContent = b.error?.message || "SQL Error"; return; }
+  const d = b.data;
+  document.getElementById("sqlResultTable").innerHTML =
+    "<thead><tr>" + d.columns.map(c=>`<th>${c}</th>`).join("") + "</tr></thead><tbody>" +
+    d.rows.map(r=>"<tr>"+d.columns.map(c=>`<td>${r[c]}</td>`).join("")+"</tr>").join("") + "</tbody>";
+}
+
+async function runAdvancedBi() {
+  const did = document.getElementById("activeBiDataset").value;
+  const res = await fetch(`/api/v1/bi/projects/${projectId}/advanced-analytics`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({
+      bi_dataset_id: did,
+      analysis_type: document.getElementById("advType").value,
+      category_column: document.getElementById("advCat").value,
+      value_column: document.getElementById("advVal").value
+    })
+  });
+  document.getElementById("advOut").textContent = JSON.stringify(await res.json(), null, 2);
+}
+
+onBiDatasetChange();
+</script>
+{% endblock %}

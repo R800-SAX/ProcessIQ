@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Bottlenecks — {{ project.name }} — ProcessIQ{% endblock %}
+
+{% block body %}
+<div class="piq-shell">
+  {% set active_nav = 'bottlenecks' %}
+  {% include "components/sidebar.html" %}
+
+  <div class="flex-grow-1 d-flex flex-column">
+    <header class="piq-topbar px-4 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2 small">
+        <a href="/projects/{{ project.id }}" class="text-decoration-none piq-muted">{{ project.name }}</a>
+        <span class="piq-muted">/</span>
+        <span class="fw-semibold">Bottlenecks</span>
+      </div>
+      <span class="small piq-muted">Filtered events: <strong class="piq-tabular">{{ filtered_event_count }}</strong></span>
+    </header>
+
+    <main class="p-4">
+      {% set show_date_filters = true %}
+      {% include "components/dataset_toolbar.html" %}
+
+      <h1 class="piq-title mb-2">Ranked Bottlenecks</h1>
+      {% if bottlenecks and bottlenecks['items'] %}
+        <p class="piq-muted small mb-3">{{ bottlenecks.caveat }}</p>
+
+        <div class="piq-card p-3 mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h6 fw-semibold mb-0">Activity Transition Duration (Top 10 Transitions)</h2>
+            <div class="d-flex gap-1">
+              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="ProcessIQCharts.exportChartPNG(bnChart, 'bottleneck_durations.png')">PNG</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="exportBottlenecksCSV()">CSV</button>
+            </div>
+          </div>
+          <canvas id="bottleneckChart" height="120"></canvas>
+        </div>
+
+        <div class="piq-card overflow-hidden">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Transition</th>
+                  <th>Occurrences</th>
+                  <th>Affected Cases</th>
+                  <th>Median Gap</th>
+                  <th>P90 Gap</th>
+                  <th>Total Excess Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for b in bottlenecks['items'] %}
+                  <tr>
+                    <td class="fw-medium">{{ b.transition }}</td>
+                    <td class="piq-tabular">{{ b.occurrences }}</td>
+                    <td class="piq-tabular">{{ b.affected_cases }}</td>
+                    <td class="piq-tabular">{{ (b.median_gap_seconds / 3600)|round(1) }}h</td>
+                    <td class="piq-tabular">{{ (b.p90_gap_seconds / 3600)|round(1) }}h</td>
+                    <td class="piq-tabular fw-medium">{{ (b.estimated_excess_seconds_total / 3600)|round(1) }}h</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      {% else %}
+        <div class="piq-card p-4"><p class="piq-muted small mb-0">No bottleneck transitions found for the selected dataset and filters.</p></div>
+      {% endif %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% if bottlenecks and bottlenecks['items'] %}
+<script>
+const bnItems = {{ bottlenecks['items']|tojson }};
+const topBn = bnItems.slice(0, 10);
+const bnChart = new Chart(document.getElementById("bottleneckChart"), {
+  type: "bar",
+  data: {
+    labels: topBn.map(b => b.transition),
+    datasets: [
+      { label: "Median Gap (hours)", data: topBn.map(b => +(b.median_gap_seconds / 3600).toFixed(2)), backgroundColor: "#3454D1" },
+      { label: "P90 Gap (hours)", data: topBn.map(b => +(b.p90_gap_seconds / 3600).toFixed(2)), backgroundColor: "#B45309" }
+    ]
+  },
+  options: { indexAxis: "y", responsive: true, plugins: { legend: { position: "bottom" } } }
+});
+
+function exportBottlenecksCSV() {
+  ProcessIQCharts.exportCSV(
+    ["Transition", "Occurrences", "Affected Cases", "Median Gap (h)", "P90 Gap (h)", "Total Excess (h)"],
+    bnItems.map(b => [
+      b.transition, b.occurrences, b.affected_cases,
+      (b.median_gap_seconds / 3600).toFixed(2),
+      (b.p90_gap_seconds / 3600).toFixed(2),
+      (b.estimated_excess_seconds_total / 3600).toFixed(2)
+    ]),
+    "bottlenecks.csv"
+  );
+}
+</script>
+{% endif %}
+{% endblock %}

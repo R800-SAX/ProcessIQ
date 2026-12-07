@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# API keys and credentials
+.env
+.env.*
+!.env.example
+secrets.json
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+instance/
+
+# Uploaded files and reports
+uploads/
+exports/
+generated_reports/
+
+# Cache and logs
+.cache/
+.pytest_cache/
+*.log
+
+# IDE files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Frontend dependencies
+node_modules/
+
+# Machine learning models
+*.pkl
+*.joblib

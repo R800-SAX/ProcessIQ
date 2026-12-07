@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Conformance — {{ project.name }} — ProcessIQ{% endblock %}
+
+{% block body %}
+<div class="piq-shell">
+  {% set active_nav = 'conformance' %}
+  {% include "components/sidebar.html" %}
+
+  <div class="flex-grow-1 d-flex flex-column">
+    <header class="piq-topbar px-4 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2 small">
+        <a href="/projects/{{ project.id }}" class="text-decoration-none piq-muted">{{ project.name }}</a>
+        <span class="piq-muted">/</span>
+        <span class="fw-semibold">Conformance</span>
+      </div>
+    </header>
+
+    <main class="p-4">
+      {% set show_date_filters = false %}
+      {% include "components/dataset_toolbar.html" %}
+
+      <h1 class="piq-title mb-3">Conformance Checking</h1>
+      {% if conformance %}
+        <p class="piq-muted small mb-3">{{ conformance.note }}</p>
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <div class="piq-card p-3">
+              <div class="piq-muted small">Compliance Rate</div>
+              <div class="fs-4 fw-semibold piq-tabular">
+                {% if conformance.compliance_rate is not none %}{{ (conformance.compliance_rate * 100)|round(1) }}%{% else %}—{% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="piq-card p-3">
+              <div class="piq-muted small">Compliant Cases</div>
+              <div class="fs-4 fw-semibold piq-tabular">{{ conformance.compliant_cases }}</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="piq-card p-3">
+              <div class="piq-muted small">Non-Compliant Cases</div>
+              <div class="fs-4 fw-semibold piq-tabular">{{ conformance.non_compliant_cases }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="piq-card p-3">
+          <h2 class="h6 fw-semibold mb-2">Unexpected Transitions</h2>
+          {% if conformance.unexpected_transitions %}
+            <table class="table table-sm small mb-0">
+              <thead class="table-light"><tr><th>Source</th><th>Target</th><th>Count</th></tr></thead>
+              <tbody>
+                {% for u in conformance.unexpected_transitions %}
+                  <tr><td>{{ u.source }}</td><td>{{ u.target }}</td><td class="piq-tabular">{{ u.count }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <p class="piq-muted small mb-0">No unexpected transitions detected.</p>
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="piq-card p-4"><p class="piq-muted small mb-0">Run an analysis first to view conformance results.</p></div>
+      {% endif %}
+    </main>
+  </div>
+</div>
+{% endblock %}

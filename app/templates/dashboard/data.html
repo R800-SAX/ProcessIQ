@@ -1,0 +1,342 @@
+{% extends "base.html" %}
+{% block title %}Data Manager — {{ project.name }} — ProcessIQ{% endblock %}
+
+{% block body %}
+<div class="piq-shell">
+  {% set active_nav = 'data' %}
+  {% include "components/sidebar.html" %}
+
+  <div class="flex-grow-1 d-flex flex-column">
+    <header class="piq-topbar px-4 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2 small">
+        <a href="/workspaces" class="text-decoration-none piq-muted">Workspaces</a>
+        <span class="piq-muted">/</span>
+        <a href="/projects/{{ project.id }}" class="text-decoration-none piq-muted">{{ project.name }}</a>
+        <span class="piq-muted">/</span>
+        <span class="fw-semibold">Data Manager</span>
+      </div>
+      <span class="small piq-muted">{{ current_user.display_name }}</span>
+    </header>
+
+    <main class="p-4">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+          <h1 class="piq-title mb-1">Dataset Manager</h1>
+          <p class="piq-muted small mb-0">Upload CSV or XLSX event logs, map columns, validate quality, or load synthetic demo data.</p>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+          <div class="piq-card p-3 h-100">
+            <h2 class="h6 fw-semibold mb-2">Upload Event Log</h2>
+            <form id="uploadForm" enctype="multipart/form-data" class="vstack gap-2">
+              <input type="text" id="dsName" class="form-control form-control-sm" placeholder="Dataset name (optional)" />
+              <input type="file" id="dsFile" accept=".csv,.xlsx" class="form-control form-control-sm" required />
+              <button type="submit" class="btn btn-sm piq-btn-primary align-self-start">Upload &amp; Preview</button>
+            </form>
+            <div id="uploadMsg" class="small mt-2"></div>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="piq-card p-3 h-100">
+            <h2 class="h6 fw-semibold mb-2">Load Synthetic Demo Dataset</h2>
+            <p class="piq-muted small mb-2">Labeled synthetic logs with fixed seeds and injected bottlenecks for testing.</p>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm btn-outline-primary demo-btn" data-domain="ecommerce">E-Commerce Orders</button>
+              <button type="button" class="btn btn-sm btn-outline-primary demo-btn" data-domain="it_support">IT Support Tickets</button>
+              <button type="button" class="btn btn-sm btn-outline-primary demo-btn" data-domain="admissions">University Admissions</button>
+            </div>
+            <div id="demoMsg" class="small mt-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="piq-card p-3 mb-4">
+        <h2 class="h6 fw-semibold mb-3">Datasets (<span id="datasetCount">{{ datasets|length }}</span>)</h2>
+        {% if datasets %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle small mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Name</th>
+                  <th>Source</th>
+                  <th>Rows</th>
+                  <th>Status</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="datasetsTableBody">
+                {% for ds in datasets %}
+                  {% set v = ds.versions[0] if ds.versions else None %}
+                  <tr id="ds-row-{{ ds.id }}">
+                    <td class="fw-medium">{{ ds.name }}</td>
+                    <td>
+                      {% if ds.is_synthetic %}
+                        <span class="badge text-bg-light border">Synthetic</span>
+                      {% else %}
+                        <span class="badge text-bg-light border">Uploaded</span>
+                      {% endif %}
+                    </td>
+                    <td class="piq-tabular">{{ v.row_count if v else 0 }}</td>
+                    <td>
+                      {% if v %}
+                        <span class="badge text-bg-{{ 'success' if v.status == 'committed' else ('danger' if v.status == 'failed' else 'secondary') }}">{{ v.status }}</span>
+                      {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                      {% if v %}
+                        <button type="button" class="btn btn-sm btn-outline-secondary preview-btn" data-vid="{{ v.id }}">Preview</button>
+                        {% if v.status != 'committed' %}
+                          <button type="button" class="btn btn-sm btn-outline-primary validate-btn" data-vid="{{ v.id }}">Validate</button>
+                          <button type="button" class="btn btn-sm piq-btn-primary commit-btn" data-vid="{{ v.id }}">Commit</button>
+                        {% endif %}
+                      {% endif %}
+                      <button type="button" class="btn btn-sm btn-outline-danger delete-ds-btn d-inline-flex align-items-center gap-1"
+                        data-did="{{ ds.id }}"
+                        data-vid="{{ v.id if v else '' }}"
+                        data-name="{{ ds.name }}"
+                        data-rows="{{ v.row_count if v else 0 }}"
+                        data-status="{{ v.status if v else 'unknown' }}">
+                        <i data-lucide="trash-2" style="width:13px;height:13px;"></i>
+                        <span>Delete</span>
+                      </button>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="piq-muted small mb-0">No datasets yet. Upload a CSV/XLSX file or load a synthetic demo dataset above.</p>
+        {% endif %}
+      </div>
+
+      <div id="previewPanel" class="piq-card p-3 d-none">
+        <h2 class="h6 fw-semibold mb-2">Dataset Preview &amp; Validation</h2>
+        <div id="validationOutput" class="small mb-2"></div>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered small mb-0" id="previewTable"></table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Delete Dataset Confirmation Modal -->
+<div class="modal fade" id="deleteDatasetModal" tabindex="-1" aria-labelledby="deleteDatasetModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title h6 fw-semibold text-danger d-flex align-items-center gap-2" id="deleteDatasetModalLabel">
+          <i data-lucide="alert-triangle" style="width:18px;height:18px;"></i>
+          <span>Delete Dataset</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body small">
+        <div class="alert alert-danger py-2 mb-3">
+          <strong>Permanent Action:</strong> Deleting this dataset cannot be undone.
+        </div>
+        <dl class="row mb-2">
+          <dt class="col-4 piq-muted">Dataset Name</dt><dd class="col-8 fw-semibold" id="delDsName">—</dd>
+          <dt class="col-4 piq-muted">Dataset ID</dt><dd class="col-8 piq-tabular text-break" id="delDsId">—</dd>
+          <dt class="col-4 piq-muted">Records</dt><dd class="col-8 piq-tabular" id="delDsRows">0</dd>
+          <dt class="col-4 piq-muted">Status</dt><dd class="col-8" id="delDsStatus">—</dd>
+        </dl>
+        <div id="delDepsBox" class="p-2 bg-light border rounded-2 mb-3 d-none">
+          <div class="fw-semibold mb-1">Dependent Records That Will Be Removed:</div>
+          <div id="delDepsList" class="piq-muted"></div>
+          <div class="form-check mt-2">
+            <input class="form-check-input" type="checkbox" id="delConfirmDepsCheck" />
+            <label class="form-check-label fw-medium text-danger" for="delConfirmDepsCheck">
+              I confirm permanent removal of this dataset and all dependent records above.
+            </label>
+          </div>
+        </div>
+        <div id="delErrorMsg" class="text-danger small d-none"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-sm btn-danger" id="confirmDeleteDsBtn">Delete Dataset</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+const csrfToken = "{{ csrf_token() }}";
+const projectId = "{{ project.id }}";
+
+document.getElementById("uploadForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fileInput = document.getElementById("dsFile");
+  if (!fileInput.files.length) return;
+  const form = new FormData();
+  form.append("file", fileInput.files[0]);
+  form.append("name", document.getElementById("dsName").value);
+  const res = await fetch(`/api/v1/projects/${projectId}/datasets`, {
+    method: "POST",
+    headers: { "X-CSRFToken": csrfToken },
+    body: form
+  });
+  const body = await res.json();
+  if (res.ok) {
+    location.reload();
+  } else {
+    document.getElementById("uploadMsg").textContent = body.error?.message || "Upload failed.";
+  }
+});
+
+document.querySelectorAll(".demo-btn").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const msg = document.getElementById("demoMsg");
+    msg.textContent = "Generating synthetic dataset...";
+    const res = await fetch(`/api/v1/projects/${projectId}/demo`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      body: JSON.stringify({ domain: btn.dataset.domain })
+    });
+    if (res.ok) {
+      location.reload();
+    } else {
+      const body = await res.json();
+      msg.textContent = body.error?.message || "Failed to load demo.";
+    }
+  });
+});
+
+let activePreviewVid = null;
+
+document.querySelectorAll(".preview-btn").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    activePreviewVid = btn.dataset.vid;
+    const res = await fetch(`/api/v1/datasets/${btn.dataset.vid}/preview?per_page=15`);
+    const body = await res.json();
+    if (!res.ok) return;
+    const panel = document.getElementById("previewPanel");
+    panel.classList.remove("d-none");
+    const table = document.getElementById("previewTable");
+    const cols = body.data.columns;
+    const thead = "<thead><tr>" + cols.map(c => `<th>${c}</th>`).join("") + "</tr></thead>";
+    const tbody = "<tbody>" + body.data.rows.map(r => "<tr>" + cols.map(c => `<td>${r[c] ?? ""}</td>`).join("") + "</tr>").join("") + "</tbody>";
+    table.innerHTML = thead + tbody;
+  });
+});
+
+let pendingDeleteDid = null;
+let pendingDeleteVid = null;
+let pendingHasDeps = false;
+const delModalEl = document.getElementById("deleteDatasetModal");
+const delModal = new bootstrap.Modal(delModalEl);
+const delConfirmBtn = document.getElementById("confirmDeleteDsBtn");
+const delConfirmCheck = document.getElementById("delConfirmDepsCheck");
+
+delConfirmCheck.addEventListener("change", () => {
+  delConfirmBtn.disabled = pendingHasDeps && !delConfirmCheck.checked;
+});
+
+document.querySelectorAll(".delete-ds-btn").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    pendingDeleteDid = btn.dataset.did;
+    pendingDeleteVid = btn.dataset.vid;
+    pendingHasDeps = false;
+    document.getElementById("delDsName").textContent = btn.dataset.name;
+    document.getElementById("delDsId").textContent = btn.dataset.did;
+    document.getElementById("delDsRows").textContent = Number(btn.dataset.rows).toLocaleString();
+    document.getElementById("delDsStatus").textContent = btn.dataset.status;
+    document.getElementById("delErrorMsg").classList.add("d-none");
+    document.getElementById("delDepsBox").classList.add("d-none");
+    delConfirmCheck.checked = false;
+    delConfirmBtn.disabled = false;
+    delConfirmBtn.textContent = "Delete Dataset";
+    delModal.show();
+
+    const depRes = await fetch(`/api/v1/datasets/${pendingDeleteDid}/dependencies`);
+    if (depRes.ok) {
+      const deps = (await depRes.json()).data.dependencies;
+      if (deps.has_dependencies) {
+        pendingHasDeps = true;
+        delConfirmBtn.disabled = true;
+        document.getElementById("delDepsBox").classList.remove("d-none");
+        document.getElementById("delDepsList").textContent =
+          `Cases: ${deps.cases} | Events: ${deps.events} | Analyses: ${deps.analyses} | ML Models: ${deps.models} | Simulations: ${deps.simulations} | Reports: ${deps.reports}`;
+      }
+    }
+  });
+});
+
+delConfirmBtn.addEventListener("click", async () => {
+  if (!pendingDeleteDid) return;
+  delConfirmBtn.disabled = true;
+  delConfirmBtn.textContent = "Deleting...";
+  const errEl = document.getElementById("delErrorMsg");
+  errEl.classList.add("d-none");
+
+  const res = await fetch(`/api/v1/datasets/${pendingDeleteDid}?confirm=true`, {
+    method: "DELETE",
+    headers: { "X-CSRFToken": csrfToken }
+  });
+  const body = await res.json();
+  if (res.ok) {
+    document.getElementById(`ds-row-${pendingDeleteDid}`)?.remove();
+    const countEl = document.getElementById("datasetCount");
+    if (countEl) {
+      countEl.textContent = Math.max(parseInt(countEl.textContent, 10) - 1, 0);
+    }
+    if (activePreviewVid && activePreviewVid === pendingDeleteVid) {
+      document.getElementById("previewPanel").classList.add("d-none");
+      document.getElementById("previewTable").innerHTML = "";
+      activePreviewVid = null;
+    }
+    delModal.hide();
+    if (window.showToast) window.showToast("Dataset deleted successfully.", "success");
+  } else {
+    errEl.textContent = body.error?.message || "Failed to delete dataset.";
+    errEl.classList.remove("d-none");
+    delConfirmBtn.disabled = false;
+    delConfirmBtn.textContent = "Delete Dataset";
+  }
+});
+
+document.querySelectorAll(".validate-btn").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const prev = await fetch(`/api/v1/datasets/${btn.dataset.vid}/preview?per_page=1`);
+    const prevBody = await prev.json();
+    const cols = prevBody.data.columns;
+    const mapping = {
+      case_id: cols.find(c => /^case_id$|^case$/i.test(c)) || cols[0],
+      activity: cols.find(c => /^activity$|^step$|^task$|^event$/i.test(c)) || cols[1],
+      timestamp: cols.find(c => /^timestamp$|^event_at$|^time$|^date/i.test(c)) || cols[2],
+      resource: cols.find(c => /^resource$|^user$|^agent$|^owner$/i.test(c)) || null,
+      department: cols.find(c => /^department$|^dept$|^team$/i.test(c)) || null,
+      cost: cols.find(c => /^cost$|^amount$|^fee$/i.test(c)) || null,
+      case_status: cols.find(c => /^case_status$|^final_status$|^status$/i.test(c)) || null
+    };
+    const res = await fetch(`/api/v1/datasets/${btn.dataset.vid}/validate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      body: JSON.stringify({ mapping })
+    });
+    const body = await res.json();
+    document.getElementById("previewPanel").classList.remove("d-none");
+    document.getElementById("validationOutput").textContent =
+      `Status: ${body.data.status} | Errors: ${body.data.error_count} | Warnings: ${body.data.warning_count}`;
+    if (body.data.error_count === 0) setTimeout(() => location.reload(), 800);
+  });
+});
+
+document.querySelectorAll(".commit-btn").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const res = await fetch(`/api/v1/datasets/${btn.dataset.vid}/commit`, {
+      method: "POST",
+      headers: { "X-CSRFToken": csrfToken }
+    });
+    if (res.ok) location.reload();
+  });
+});
+</script>
+{% endblock %}

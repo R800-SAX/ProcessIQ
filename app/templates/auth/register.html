@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Register — ProcessIQ{% endblock %}
+
+{% block body %}
+<div class="piq-auth-split">
+  <div class="piq-auth-brand-pane d-none d-lg-flex flex-column justify-content-between p-5">
+    <div>
+      <a href="/" class="text-decoration-none text-white d-inline-flex align-items-center gap-2 fw-semibold fs-5">
+        <span class="d-inline-flex align-items-center justify-content-center rounded-2" style="width:32px;height:32px;background:#3454D1;">
+          <i data-lucide="git-branch" style="width:18px;height:18px;"></i>
+        </span>
+        <span>ProcessIQ</span>
+      </a>
+    </div>
+    <div>
+      <p class="text-uppercase small fw-semibold mb-2" style="color:#93C5FD;letter-spacing:0.06em;">Get Started</p>
+      <h1 class="h2 fw-semibold text-white mb-3">Build your process intelligence workspace in minutes.</h1>
+      <p class="text-white-50 mb-0" style="max-width:440px;">
+        Upload CSV or XLSX logs, map columns with deterministic validation, and unlock interactive process graphs, ML predictions, and executive reports.
+      </p>
+    </div>
+    <div class="small text-white-50">ProcessIQ Enterprise Analytics</div>
+  </div>
+
+  <div class="d-flex align-items-center justify-content-center p-4 bg-white">
+    <div style="width:100%;max-width:380px;">
+      <div class="mb-4 d-lg-none">
+        <a href="/" class="text-decoration-none fw-semibold text-dark d-inline-flex align-items-center gap-2">
+          <i data-lucide="git-branch" style="width:20px;height:20px;color:#3454D1;"></i>
+          <span>ProcessIQ</span>
+        </a>
+      </div>
+      <h2 class="h4 fw-semibold mb-1">Create your account</h2>
+      <p class="piq-muted small mb-4">Start analyzing operational workflows.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} py-2 small">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="post" action="/register">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="mb-3">
+          <label for="display_name" class="form-label small fw-medium">Full name</label>
+          <input type="text" class="form-control" id="display_name" name="display_name" required autofocus />
+        </div>
+        <div class="mb-3">
+          <label for="email" class="form-label small fw-medium">Email</label>
+          <input type="email" class="form-control" id="email" name="email" required />
+        </div>
+        <div class="mb-3">
+          <label for="password" class="form-label small fw-medium">Password (8+ characters)</label>
+          <input type="password" class="form-control" id="password" name="password" minlength="8" required />
+        </div>
+        <button type="submit" class="btn piq-btn-primary w-100 py-2">Create account</button>
+      </form>
+      <p class="piq-muted small mt-3 mb-0 text-center">
+        Already have an account? <a href="/login">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

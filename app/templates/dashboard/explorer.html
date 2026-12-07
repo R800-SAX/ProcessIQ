@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Process Explorer — {{ project.name }} — ProcessIQ{% endblock %}
+
+{% block body %}
+<div class="piq-shell">
+  {% set active_nav = 'explorer' %}
+  {% include "components/sidebar.html" %}
+
+  <div class="flex-grow-1 d-flex flex-column">
+    <header class="piq-topbar px-4 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2 small">
+        <a href="/projects/{{ project.id }}" class="text-decoration-none piq-muted">{{ project.name }}</a>
+        <span class="piq-muted">/</span>
+        <span class="fw-semibold">Process Explorer</span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <select id="metricToggle" class="form-select form-select-sm" style="width:170px;">
+          <option value="frequency" selected>Frequency (count)</option>
+          <option value="performance">Median Duration (hours)</option>
+        </select>
+        <button id="zoomInBtn" type="button" class="btn btn-sm btn-outline-secondary" title="Zoom in">+</button>
+        <button id="zoomOutBtn" type="button" class="btn btn-sm btn-outline-secondary" title="Zoom out">-</button>
+        <button id="fitGraphBtn" type="button" class="btn btn-sm btn-outline-secondary">Fit</button>
+        <button id="fullscreenBtn" type="button" class="btn btn-sm btn-outline-secondary">Fullscreen</button>
+        <button id="exportPngBtn" type="button" class="btn btn-sm btn-outline-secondary">PNG</button>
+        <button id="exportCsvBtn" type="button" class="btn btn-sm btn-outline-secondary">CSV</button>
+      </div>
+    </header>
+
+    <main class="p-4 flex-grow-1 d-flex flex-column">
+      {% set show_date_filters = true %}
+      {% include "components/dataset_toolbar.html" %}
+
+      {% if graph and graph.nodes %}
+        <div class="row g-3 flex-grow-1" id="explorerContainer">
+          <div class="col-lg-9">
+            <div class="piq-card p-2 bg-white" style="height:560px;" id="cyWrapper">
+              <div id="cy" style="width:100%;height:100%;"></div>
+            </div>
+            <p class="piq-muted small mt-2 mb-0">
+              Directly-Follows Graph (observed transitions, not a formal Petri net). Drag background to pan; scroll or use +/- to zoom.
+            </p>
+          </div>
+          <div class="col-lg-3">
+            <div class="piq-card p-3 h-100">
+              <h2 class="h6 fw-semibold mb-2">Selection Details</h2>
+              <div id="selectionDetails" class="small piq-muted">Click a node or edge to inspect activity frequency and transition duration.</div>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <div class="piq-card p-4">
+          <p class="piq-muted small mb-0">No events available for the selected dataset and date filters.</p>
+        </div>
+      {% endif %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% if graph and graph.nodes %}
+<script src="https://cdn.jsdelivr.net/npm/cytoscape@3.30.2/dist/cytoscape.min.js"></script>
+<script>
+const graphData = {{ graph|tojson }};
+const elements = [
+  ...graphData.nodes.map(n => ({ data: { id: n.id, label: `${n.label}\n(${n.count})`, raw: n } })),
+  ...graphData.edges.map(e => ({
+    data: {
+      id: `${e.source}__${e.target}`,
+      source: e.source,
+      target: e.target,
+      freqLabel: `${e.count}`,
+      perfLabel: `${(e.median_gap_seconds / 3600).toFixed(1)}h`,
+      raw: e
+    }
+  }))
+];
+
+const cy = cytoscape({
+  container: document.getElementById("cy"),
+  elements,
+  userZoomingEnabled: true,
+  userPanningEnabled: true,
+  style: [
+    {
+      selector: "node",
+      style: {
+        "background-color": "#FFFFFF",
+        "border-color": "#3454D1",
+        "border-width": 2,
+        "label": "data(label)",
+        "text-valign": "center",
+        "text-wrap": "wrap",
+        "font-size": "11px",
+        "color": "#172033",
+        "shape": "round-rectangle",
+        "width": "145px",
+        "height": "48px"
+      }
+    },
+    {
+      selector: "edge",
+      style: {
+        "width": 2,
+        "line-color": "#94A3B8",
+        "target-arrow-color": "#94A3B8",
+        "target-arrow-shape": "triangle",
+        "curve-style": "bezier",
+        "label": "data(freqLabel)",
+        "font-size": "10px",
+        "color": "#475569",
+        "text-background-color": "#FFFFFF",
+        "text-background-opacity": 0.9
+      }
+    }
+  ],
+  layout: { name: "breadthfirst", directed: true, padding: 20, spacingFactor: 1.3 }
+});
+
+document.getElementById("metricToggle").addEventListener("change", (e) => {
+  const field = e.target.value === "performance" ? "perfLabel" : "freqLabel";
+  cy.style().selector("edge").style("label", `data(${field})`).update();
+});
+
+document.getElementById("zoomInBtn").addEventListener("click", () => cy.zoom(cy.zoom() * 1.2));
+document.getElementById("zoomOutBtn").addEventListener("click", () => cy.zoom(cy.zoom() * 0.8));
+document.getElementById("fitGraphBtn").addEventListener("click", () => cy.fit());
+
+document.getElementById("fullscreenBtn").addEventListener("click", () => {
+  const el = document.getElementById("cyWrapper");
+  if (!document.fullscreenElement) el.requestFullscreen?.();
+  else document.exitFullscreen?.();
+});
+
+document.getElementById("exportPngBtn").addEventListener("click", () => {
+  const link = document.createElement("a");
+  link.href = cy.png({ bg: "#FFFFFF", full: true });
+  link.download = "process_explorer.png";
+  link.click();
+});
+
+document.getElementById("exportCsvBtn").addEventListener("click", () => {
+  ProcessIQCharts.exportCSV(
+    ["Source", "Target", "Occurrences", "Cases", "Median Gap (hours)", "P90 Gap (hours)"],
+    graphData.edges.map(e => [
+      e.source, e.target, e.count, e.case_count,
+      (e.median_gap_seconds / 3600).toFixed(2),
+      (e.p90_gap_seconds / 3600).toFixed(2)
+    ]),
+    "process_transitions.csv"
+  );
+});
+
+cy.on("tap", "node", (evt) => {
+  const n = evt.target.data("raw");
+  document.getElementById("selectionDetails").innerHTML =
+    `<strong>${n.label}</strong><br>Events: ${n.count}<br>Cases: ${n.case_count} (${(n.case_coverage * 100).toFixed(1)}%)`;
+});
+
+cy.on("tap", "edge", (evt) => {
+  const e = evt.target.data("raw");
+  document.getElementById("selectionDetails").innerHTML =
+    `<strong>${e.source} &rarr; ${e.target}</strong><br>Occurrences: ${e.count}<br>Cases: ${e.case_count}<br>Median gap: ${(e.median_gap_seconds / 3600).toFixed(2)}h<br>P90 gap: ${(e.p90_gap_seconds / 3600).toFixed(2)}h`;
+});
+</script>
+{% endif %}
+{% endblock %}

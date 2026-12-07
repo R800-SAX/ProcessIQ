@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% block title %}Predictions — {{ project.name }} — ProcessIQ{% endblock %}
+
+{% block body %}
+<div class="piq-shell">
+  {% set active_nav = 'predictions' %}
+  {% include "components/sidebar.html" %}
+
+  <div class="flex-grow-1 d-flex flex-column">
+    <header class="piq-topbar px-4 d-flex align-items-center justify-content-between">
+      <div class="d-flex align-items-center gap-2 small">
+        <a href="/projects/{{ project.id }}" class="text-decoration-none piq-muted">{{ project.name }}</a>
+        <span class="piq-muted">/</span>
+        <span class="fw-semibold">Predictions &amp; Model Evaluation</span>
+      </div>
+      {% if selected_dv %}
+        <div class="d-flex gap-2">
+          <button id="trainPredBtn" type="button" class="btn btn-sm piq-btn-primary">Train Remaining-Time</button>
+          <button id="trainSlaBtn" type="button" class="btn btn-sm btn-outline-primary">Train SLA Classifier</button>
+          <button id="trainMarkovBtn" type="button" class="btn btn-sm btn-outline-primary">Train Next-Activity</button>
+        </div>
+      {% endif %}
+    </header>
+
+    <main class="p-4">
+      {% set show_date_filters = false %}
+      {% include "components/dataset_toolbar.html" %}
+
+      <h1 class="piq-title mb-3">Remaining Time, SLA Risk &amp; Next Activity</h1>
+
+      <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+          <div class="piq-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h2 class="h6 fw-semibold mb-0">Remaining Completion Time (Best: {{ model_run.algorithm if model_run else '—' }})</h2>
+              {% if model_run %}
+                <span class="badge text-bg-{{ 'success' if model_run.status == 'completed' else 'warning' }}">{{ model_run.status }}</span>
+              {% endif %}
+            </div>
+            {% if model_run and model_run.status == 'completed' %}
+              <div class="row g-2 small mb-2">
+                <div class="col-6"><span class="piq-muted">Model MAE:</span> <strong class="piq-tabular">{{ (model_run.metrics_json.mae_seconds / 3600)|round(2) }}h</strong></div>
+                <div class="col-6"><span class="piq-muted">Baseline MAE:</span> <strong class="piq-tabular">{{ (model_run.metrics_json.baseline_mae_seconds / 3600)|round(2) }}h</strong></div>
+                <div class="col-6"><span class="piq-muted">RMSE:</span> <strong class="piq-tabular">{{ (model_run.metrics_json.rmse_seconds / 3600)|round(2) }}h</strong></div>
+                <div class="col-6"><span class="piq-muted">R&sup2;:</span> <strong class="piq-tabular">{{ model_run.metrics_json.r2 }}</strong></div>
+              </div>
+              {% if model_run.metrics_json.model_comparison %}
+                <table class="table table-sm small mb-3">
+                  <thead class="table-light"><tr><th>Model</th><th>MAE (h)</th><th>RMSE (h)</th><th>R&sup2;</th></tr></thead>
+                  <tbody>
+                    {% for m in model_run.metrics_json.model_comparison %}
+                      <tr><td>{{ m.model }}</td><td class="piq-tabular">{{ (m.mae_seconds / 3600)|round(2) }}</td><td class="piq-tabular">{{ (m.rmse_seconds / 3600)|round(2) }}</td><td class="piq-tabular">{{ m.r2 }}</td></tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              {% endif %}
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small fw-medium">Actual vs. Predicted Duration (Test Set)</span>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="ProcessIQCharts.exportChartPNG(avpChart, 'actual_vs_predicted.png')">PNG</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" onclick="exportAvpCSV()">CSV</button>
+                </div>
+              </div>
+              <canvas id="avpChart" height="170"></canvas>
+            {% elif model_run %}
+              <p class="piq-muted small mb-0">{{ model_run.metrics_json.reason }}</p>
+            {% else %}
+              <p class="piq-muted small mb-0">Click <strong>Train Remaining-Time</strong> to compare Random Forest &amp; HistGradientBoosting against baseline.</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="piq-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h2 class="h6 fw-semibold mb-0">SLA Breach Risk (Best: {{ sla_run.algorithm if sla_run else '—' }})</h2>
+              {% if sla_run %}
+                <span class="badge text-bg-{{ 'success' if sla_run.status == 'completed' else 'warning' }}">{{ sla_run.status }}</span>
+              {% endif %}
+            </div>
+            {% if sla_run and sla_run.status == 'completed' %}
+              <div class="row g-2 small mb-2">
+                <div class="col-4"><span class="piq-muted">Precision:</span> <strong class="piq-tabular">{{ sla_run.metrics_json.precision }}</strong></div>
+                <div class="col-4"><span class="piq-muted">Recall:</span> <strong class="piq-tabular">{{ sla_run.metrics_json.recall }}</strong></div>
+                <div class="col-4"><span class="piq-muted">F1:</span> <strong class="piq-tabular">{{ sla_run.metrics_json.f1 }}</strong></div>
+                <div class="col-6"><span class="piq-muted">ROC-AUC:</span> <strong class="piq-tabular">{{ sla_run.metrics_json.roc_auc }}</strong></div>
+                <div class="col-6"><span class="piq-muted">PR-AUC:</span> <strong class="piq-tabular">{{ sla_run.metrics_json.pr_auc }}</strong></div>
+              </div>
+              {% if sla_run.metrics_json.model_comparison %}
+                <table class="table table-sm small mb-3">
+                  <thead class="table-light"><tr><th>Model</th><th>Precision</th><th>Recall</th><th>F1</th><th>PR-AUC</th></tr></thead>
+                  <tbody>
+                    {% for m in sla_run.metrics_json.model_comparison %}
+                      <tr><td>{{ m.model }}</td><td class="piq-tabular">{{ m.precision }}</td><td class="piq-tabular">{{ m.recall }}</td><td class="piq-tabular">{{ m.f1 }}</td><td class="piq-tabular">{{ m.pr_auc }}</td></tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              {% endif %}
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small fw-medium">Confusion Matrix (Test Set)</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="ProcessIQCharts.exportChartPNG(cmChart, 'confusion_matrix.png')">PNG</button>
+              </div>
+              <canvas id="cmChart" height="150"></canvas>
+            {% elif sla_run %}
+              <p class="piq-muted small mb-0">{{ sla_run.metrics_json.reason }}</p>
+            {% else %}
+              <p class="piq-muted small mb-0">Click <strong>Train SLA Classifier</strong> to compare Logistic Regression &amp; Random Forest.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        {% if model_run and model_run.status == 'completed' and model_run.metrics_json.feature_importance %}
+          <div class="col-lg-6">
+            <div class="piq-card p-3 h-100">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-semibold mb-0">Permutation Feature Importance</h2>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="ProcessIQCharts.exportChartPNG(fiChart, 'feature_importance.png')">PNG</button>
+              </div>
+              <canvas id="fiChart" height="150"></canvas>
+            </div>
+          </div>
+        {% endif %}
+
+        <div class="col-lg-6">
+          <div class="piq-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h2 class="h6 fw-semibold mb-0">Next Activity Prediction (Markov Chain)</h2>
+              {% if markov_run %}
+                <span class="badge text-bg-{{ 'success' if markov_run.status == 'completed' else 'warning' }}">{{ markov_run.status }}</span>
+              {% endif %}
+            </div>
+            {% if markov_run and markov_run.status == 'completed' %}
+              <div class="row g-2 small mb-3">
+                <div class="col-4"><span class="piq-muted">Top-1 Acc:</span> <strong class="piq-tabular">{{ (markov_run.metrics_json.top1_accuracy * 100)|round(1) }}%</strong></div>
+                <div class="col-4"><span class="piq-muted">Top-3 Acc:</span> <strong class="piq-tabular">{{ (markov_run.metrics_json.top3_accuracy * 100)|round(1) }}%</strong></div>
+                <div class="col-4"><span class="piq-muted">Macro F1:</span> <strong class="piq-tabular">{{ markov_run.metrics_json.macro_f1 }}</strong></div>
+              </div>
+            {% else %}
+              <p class="piq-muted small mb-2">Click <strong>Train Next-Activity</strong> to build a Markov Chain transition predictor.</p>
+            {% endif %}
+
+            {% if activities and (model_run or sla_run or markov_run) %}
+              <hr class="my-2" />
+              <h3 class="small fw-semibold mb-2">Interactive Prefix Prediction</h3>
+              <form id="livePredictForm" class="row g-2 align-items-end">
+                <div class="col-md-5">
+                  <label class="form-label small mb-1">Current Activity</label>
+                  <select id="predAct" class="form-select form-select-sm">
+                    {% for a in activities %}
+                      <option value="{{ a }}">{{ a }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label small mb-1">Elapsed (h)</label>
+                  <input id="predElapsed" type="number" step="0.5" min="0" value="4" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-4">
+                  <button type="submit" class="btn btn-sm piq-btn-primary w-100">Predict</button>
+                </div>
+              </form>
+              <div id="livePredictOut" class="small piq-muted mt-2"></div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+async function trainModel(modelType, btn) {
+  btn.disabled = true;
+  const res = await fetch("/api/v1/projects/{{ project.id }}/models/train", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token() }}" },
+    body: JSON.stringify({ dataset_version_id: "{{ selected_dv.id if selected_dv else '' }}", model_type: modelType })
+  });
+  if (res.ok) location.reload();
+  else btn.disabled = false;
+}
+
+const predBtn = document.getElementById("trainPredBtn");
+if (predBtn) predBtn.addEventListener("click", () => trainModel("remaining_time", predBtn));
+const slaBtn = document.getElementById("trainSlaBtn");
+if (slaBtn) slaBtn.addEventListener("click", () => trainModel("sla_classification", slaBtn));
+const mkBtn = document.getElementById("trainMarkovBtn");
+if (mkBtn) mkBtn.addEventListener("click", () => trainModel("next_activity", mkBtn));
+
+let avpChart = null;
+{% if model_run and model_run.status == 'completed' and model_run.payload_json.actual_vs_predicted %}
+const avpData = {{ model_run.payload_json.actual_vs_predicted|tojson }};
+avpChart = new Chart(document.getElementById("avpChart"), {
+  type: "scatter",
+  data: {
+    datasets: [{
+      label: "Test Prefixes (Actual vs Predicted Hours)",
+      data: avpData.map(p => ({ x: p.actual_hours, y: p.predicted_hours })),
+      backgroundColor: "rgba(52, 84, 209, 0.65)"
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: "bottom" } },
+    scales: {
+      x: { title: { display: true, text: "Actual Remaining (h)" } },
+      y: { title: { display: true, text: "Predicted Remaining (h)" } }
+    }
+  }
+});
+function exportAvpCSV() {
+  ProcessIQCharts.exportCSV(
+    ["Actual Remaining (h)", "Predicted Remaining (h)"],
+    avpData.map(p => [p.actual_hours, p.predicted_hours]),
+    "actual_vs_predicted.csv"
+  );
+}
+{% endif %}
+
+let fiChart = null;
+{% if model_run and model_run.status == 'completed' and model_run.metrics_json.feature_importance %}
+const fiData = {{ model_run.metrics_json.feature_importance|tojson }};
+fiChart = new Chart(document.getElementById("fiChart"), {
+  type: "bar",
+  data: {
+    labels: fiData.map(f => f.feature),
+    datasets: [{ label: "MAE Increase (s)", data: fiData.map(f => f.importance), backgroundColor: "#3454D1" }]
+  },
+  options: { indexAxis: "y", responsive: true, plugins: { legend: { position: "bottom" } } }
+});
+{% endif %}
+
+let cmChart = null;
+{% if sla_run and sla_run.status == 'completed' and sla_run.metrics_json.confusion_matrix %}
+const cm = {{ sla_run.metrics_json.confusion_matrix|tojson }};
+cmChart = new Chart(document.getElementById("cmChart"), {
+  type: "bar",
+  data: {
+    labels: ["True Neg (TN)", "False Pos (FP)", "False Neg (FN)", "True Pos (TP)"],
+    datasets: [{
+      label: "Prefix Count",
+      data: [cm[0][0], cm[0][1], cm[1][0], cm[1][1]],
+      backgroundColor: ["#15803D", "#B45309", "#B91C1C", "#3454D1"]
+    }]
+  },
+  options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+});
+{% endif %}
+
+const liveForm = document.getElementById("livePredictForm");
+if (liveForm) {
+  liveForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const act = document.getElementById("predAct").value;
+    const elapsedH = parseFloat(document.getElementById("predElapsed").value || "0");
+    const t0 = new Date(Date.now() - elapsedH * 3600 * 1000).toISOString();
+    const t1 = new Date().toISOString();
+    const prefix = [
+      { activity: act, event_at: t0 },
+      { activity: act, event_at: t1 }
+    ];
+    const parts = [];
+    const rtId = "{{ model_run.id if model_run and model_run.status == 'completed' else '' }}";
+    const slaId = "{{ sla_run.id if sla_run and sla_run.status == 'completed' else '' }}";
+    const mkId = "{{ markov_run.id if markov_run and markov_run.status == 'completed' else '' }}";
+    for (const [label, mid] of [["Remaining Time", rtId], ["SLA Risk", slaId], ["Next Activity", mkId]]) {
+      if (!mid) continue;
+      const r = await fetch(`/api/v1/models/${mid}/predict`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token() }}" },
+        body: JSON.stringify({ prefix_events: prefix })
+      });
+      if (r.ok) {
+        const d = (await r.json()).data;
+        if (label === "Remaining Time") parts.push(`Remaining: ${(d.predicted_remaining_seconds / 3600).toFixed(1)}h`);
+        if (label === "SLA Risk") parts.push(`SLA Breach Prob: ${(d.sla_breach_probability * 100).toFixed(1)}%`);
+        if (label === "Next Activity") parts.push(`Next: ${(d.next_activities || []).map(x => `${x.activity} (${(x.probability * 100).toFixed(0)}%)`).join(", ")}`);
+      }
+    }
+    document.getElementById("livePredictOut").textContent = parts.join(" | ") || "No trained model available.";
+  });
+}
+</script>
+{% endblock %}

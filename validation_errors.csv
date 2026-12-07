@@ -1,0 +1,102 @@
+case_id,activity,timestamp,resource,cost,status,priority,sla_hours
+ECO-00001,Order Received,2025-05-20 07:29:24,Order Received Team 1,97.81,Completed,Medium,48
+ECO-00001,Payment Verified,2025-05-20 07:42:16,Payment Verified Team 1,80.75,Completed,Medium,48
+ECO-00001,Packaging,invalid,Packaging Team 3,43.37,Completed,Medium,48
+ECO-00001,Dispatched,2025-05-20 17:21:20,Dispatched Team 2,67.95,Completed,Medium,48
+ECO-00001,Delivered,2025-05-22 13:58:08,Delivered Team 2,30.45,Completed,Medium,48
+,Order Received,2025-04-10 19:48:22,Order Received Team 2,78.23,Completed,Medium,48
+ECO-00002,Payment Verified,2025-04-10 19:56:37,Payment Verified Team 1,90.38,Completed,Medium,48
+ECO-00002,Packaging,2025-04-10 21:31:26,Packaging Team 3,27.52,Completed,Medium,48
+ECO-00002,,2025-04-12 13:43:41,Dispatched Team 2,23.89,Completed,Medium,48
+ECO-00002,Delivered,2025-04-13 20:08:42,Delivered Team 1,77.03,Completed,Medium,48
+ECO-00003,Order Received,2025-06-24 03:38:31,Order Received Team 3,21.69,Completed,Medium,48
+ECO-00003,Payment Verified,2025-06-24 03:46:04,Payment Verified Team 1,30.42,Completed,Medium,48
+ECO-00003,Packaging,2025-06-24 06:37:42,Packaging Team 3,84.94,Completed,Medium,48
+ECO-00003,Dispatched,2025-06-24 09:15:14,Dispatched Team 2,38.11,Completed,Medium,48
+ECO-00003,Delivered,2025-06-25 01:53:51,Delivered Team 2,44.87,Completed,Medium,48
+ECO-00004,Order Received,2025-02-21 21:34:38,Order Received Team 3,10.66,Completed,Low,48
+ECO-00004,Payment Verified,2025-02-21 21:48:42,Payment Verified Team 3,73.46,Completed,Low,48
+ECO-00004,Packaging,2025-02-21 23:29:21,Packaging Team 2,51.3,Completed,Low,48
+ECO-00004,Dispatched,2025-02-22 03:00:28,Dispatched Team 1,20.31,Completed,Low,48
+ECO-00004,Delivered,2025-02-22 17:54:54,Delivered Team 1,52.4,Completed,Low,48
+ECO-00005,Order Received,2025-04-12 17:49:11,Order Received Team 1,37.36,Completed,Medium,48
+ECO-00005,Payment Verified,2025-04-12 17:59:06,Payment Verified Team 2,49.3,Completed,Medium,48
+ECO-00005,Packaging,2025-04-12 21:11:27,Packaging Team 1,86.81,Completed,Medium,48
+ECO-00005,Dispatched,2025-04-12 23:52:19,Dispatched Team 2,15.25,Completed,Medium,48
+ECO-00005,Delivered,2025-04-14 07:25:09,Delivered Team 3,69.57,Completed,Medium,48
+ECO-00006,Order Received,2025-04-11 06:22:44,Order Received Team 1,83.26,Completed,Medium,48
+ECO-00006,Payment Verified,2025-04-11 06:31:04,Payment Verified Team 2,18.1,Completed,Medium,48
+ECO-00006,Packaging,2025-04-11 07:33:14,Packaging Team 1,51.57,Completed,Medium,48
+ECO-00006,Dispatched,2025-04-11 11:24:58,Dispatched Team 3,23.71,Completed,Medium,48
+ECO-00006,Delivered,2025-04-12 18:05:50,Delivered Team 2,50.15,Completed,Medium,48
+ECO-00007,Order Received,2025-03-10 14:00:42,Order Received Team 3,20.62,Completed,Medium,48
+ECO-00007,Payment Verified,2025-03-10 14:07:38,Payment Verified Team 1,91.77,Completed,Medium,48
+ECO-00007,Packaging,2025-03-10 15:20:33,Packaging Team 2,97.23,Completed,Medium,48
+ECO-00007,Dispatched,2025-03-10 19:27:10,Dispatched Team 1,74.52,Completed,Medium,48
+ECO-00007,Delivered,2025-03-11 09:48:52,Delivered Team 3,18.68,Completed,Medium,48
+ECO-00008,Order Received,2025-06-12 11:14:32,Order Received Team 1,62.13,Completed,Medium,48
+ECO-00008,Payment Verified,2025-06-12 11:23:11,Payment Verified Team 2,78.27,Completed,Medium,48
+ECO-00008,Packaging,2025-06-12 12:52:52,Packaging Team 3,48.89,Completed,Medium,48
+ECO-00008,Dispatched,2025-06-12 17:56:30,Dispatched Team 1,68.49,Completed,Medium,48
+ECO-00008,Delivered,2025-06-13 07:36:38,Delivered Team 2,47.42,Completed,Medium,48
+ECO-00009,Order Received,2025-01-08 11:46:23,Order Received Team 3,62.89,Completed,Low,48
+ECO-00009,Payment Verified,2025-01-08 11:54:50,Payment Verified Team 1,93.26,Completed,Low,48
+ECO-00009,Packaging,2025-01-08 13:31:40,Packaging Team 2,63.18,Completed,Low,48
+ECO-00009,Dispatched,2025-01-08 17:57:09,Dispatched Team 2,96.27,Completed,Low,48
+ECO-00009,Delivered,2025-01-09 07:40:52,Delivered Team 2,17.45,Completed,Low,48
+ECO-00010,Order Received,2025-03-29 14:21:50,Order Received Team 3,52.61,Completed,Medium,48
+ECO-00010,Payment Verified,2025-03-29 14:35:44,Payment Verified Team 3,56.86,Completed,Medium,48
+ECO-00010,Packaging,2025-03-29 16:01:26,Packaging Team 1,11.95,Completed,Medium,48
+ECO-00010,Dispatched,2025-03-30 01:00:38,Dispatched Team 1,22.62,Completed,Medium,48
+ECO-00010,Delivered,2025-03-30 14:35:18,Delivered Team 3,19.77,Completed,Medium,48
+ECO-00011,Order Received,2025-05-02 00:04:37,Order Received Team 3,19.7,Completed,Medium,48
+ECO-00011,Payment Verified,2025-05-02 00:13:45,Payment Verified Team 3,30.72,Completed,Medium,48
+ECO-00011,Packaging,2025-05-02 01:24:19,Packaging Team 1,43.38,Completed,Medium,48
+ECO-00011,Dispatched,2025-05-02 04:35:16,Dispatched Team 2,82.74,Completed,Medium,48
+ECO-00011,Delivered,2025-05-02 19:11:38,Delivered Team 1,36.18,Completed,Medium,48
+ECO-00012,Order Received,2025-04-03 17:02:48,Order Received Team 3,14.04,Completed,Low,48
+ECO-00012,Payment Verified,2025-04-03 17:08:55,Payment Verified Team 3,90.25,Completed,Low,48
+ECO-00012,Packaging,2025-04-03 21:54:55,Packaging Team 3,90.17,Completed,Low,48
+ECO-00012,Dispatched,2025-04-04 02:35:58,Dispatched Team 1,38.43,Completed,Low,48
+ECO-00012,Delivered,2025-04-05 05:40:38,Delivered Team 2,69.55,Completed,Low,48
+ECO-00013,Order Received,2025-03-09 06:12:04,Order Received Team 1,31.69,Completed,Medium,48
+ECO-00013,Payment Verified,2025-03-09 06:41:50,Payment Verified Team 3,84.8,Completed,Medium,48
+ECO-00013,Packaging,2025-03-09 08:30:33,Packaging Team 3,63.94,Completed,Medium,48
+ECO-00013,Dispatched,2025-03-09 11:13:44,Dispatched Team 1,37.93,Completed,Medium,48
+ECO-00013,Delivered,2025-03-10 21:25:02,Delivered Team 1,55.07,Completed,Medium,48
+ECO-00014,Order Received,2025-01-26 21:38:13,Order Received Team 3,70.99,Completed,Low,48
+ECO-00014,Payment Verified,2025-01-26 21:42:07,Payment Verified Team 1,72.48,Completed,Low,48
+ECO-00014,Packaging,2025-01-26 22:43:30,Packaging Team 2,27.98,Completed,Low,48
+ECO-00014,Dispatched,2025-01-27 23:41:20,Dispatched Team 1,76.51,Completed,Low,48
+ECO-00014,Delivered,2025-01-29 00:05:47,Delivered Team 3,21.14,Completed,Low,48
+ECO-00015,Order Received,2025-06-16 23:04:12,Order Received Team 2,96.01,Completed,Medium,48
+ECO-00015,Payment Verified,2025-06-16 23:15:14,Payment Verified Team 2,93.23,Completed,Medium,48
+ECO-00015,Packaging,2025-06-17 01:01:20,Packaging Team 2,67.06,Completed,Medium,48
+ECO-00015,Dispatched,2025-06-17 03:46:34,Dispatched Team 2,22.63,Completed,Medium,48
+ECO-00015,Delivered,2025-06-18 06:59:09,Delivered Team 1,63.64,Completed,Medium,48
+ECO-00016,Order Received,2025-06-17 22:39:37,Order Received Team 3,11.61,Completed,High,48
+ECO-00016,Payment Verified,2025-06-17 23:02:54,Payment Verified Team 1,81.71,Completed,High,48
+ECO-00016,Packaging,2025-06-17 23:39:44,Packaging Team 3,57.77,Completed,High,48
+ECO-00016,Dispatched,2025-06-18 02:26:59,Dispatched Team 3,64.28,Completed,High,48
+ECO-00016,Delivered,2025-06-18 20:23:12,Delivered Team 3,43.68,Completed,High,48
+ECO-00017,Order Received,2025-03-18 15:48:38,Order Received Team 2,31.3,Completed,Medium,48
+ECO-00017,Payment Verified,2025-03-18 15:55:12,Payment Verified Team 1,83.49,Completed,Medium,48
+ECO-00017,Packaging,2025-03-19 01:48:15,Packaging Team 3,63.5,Completed,Medium,48
+ECO-00017,Dispatched,2025-03-19 07:50:14,Dispatched Team 1,84.22,Completed,Medium,48
+ECO-00017,Delivered,2025-03-19 21:47:05,Delivered Team 3,92.89,Completed,Medium,48
+ECO-00018,Order Received,2025-01-30 19:05:49,Order Received Team 1,11.9,Completed,Low,48
+ECO-00018,Payment Verified,2025-01-30 19:16:11,Payment Verified Team 1,14.8,Completed,Low,48
+ECO-00018,Packaging,2025-01-30 21:51:43,Packaging Team 1,71.26,Completed,Low,48
+ECO-00018,Dispatched,2025-01-31 03:18:29,Dispatched Team 3,55.41,Completed,Low,48
+ECO-00018,Delivered,2025-02-01 03:18:33,Delivered Team 1,86.6,Completed,Low,48
+ECO-00019,Order Received,2025-01-08 19:48:44,Order Received Team 2,47.46,Completed,Medium,48
+ECO-00019,Payment Verified,2025-01-08 19:56:37,Payment Verified Team 2,43.63,Completed,Medium,48
+ECO-00019,Packaging,2025-01-08 22:15:09,Packaging Team 3,85.01,Completed,Medium,48
+ECO-00019,Dispatched,2025-01-09 04:01:48,Dispatched Team 1,93.24,Completed,Medium,48
+ECO-00019,Delivered,2025-01-09 13:13:25,Delivered Team 3,91.24,Completed,Medium,48
+ECO-00020,Order Received,2025-06-26 07:44:43,Order Received Team 3,80.11,Completed,Medium,48
+ECO-00020,Payment Verified,2025-06-26 07:56:03,Payment Verified Team 3,56.28,Completed,Medium,48
+ECO-00020,Packaging,2025-06-26 12:25:37,Packaging Team 2,51.65,Completed,Medium,48
+ECO-00020,Dispatched,2025-06-26 16:48:58,Dispatched Team 3,33.98,Completed,Medium,48
+ECO-00020,Delivered,2025-06-27 12:22:35,Delivered Team 2,53.01,Completed,Medium,48
+ECO-00003,Order Received,2025-06-24 03:38:31,Order Received Team 3,21.69,Completed,Medium,48

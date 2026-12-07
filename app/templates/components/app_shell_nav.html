@@ -1,0 +1,61 @@
+<header class="piq-topbar px-3 px-lg-4 d-flex align-items-center justify-content-between gap-3">
+  <div class="d-flex align-items-center gap-2">
+    <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileGlobalSidebar" aria-label="Open menu">
+      <i data-lucide="menu" style="width:16px;height:16px;"></i>
+    </button>
+    <div class="d-none d-md-block" style="width:280px;">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text bg-white border-end-0 text-muted">
+          <i data-lucide="search" style="width:14px;height:14px;"></i>
+        </span>
+        <input id="globalSearchInput" type="search" class="form-control border-start-0 ps-0" placeholder="Search workspaces, projects, reports..." aria-label="Global search" />
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex align-items-center gap-2">
+    <div class="dropdown">
+      <button class="btn btn-sm btn-light border position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Recent Activity">
+        <i data-lucide="bell" style="width:15px;height:15px;"></i>
+      </button>
+      <div class="dropdown-menu dropdown-menu-end p-2 shadow-sm" style="width:300px;max-height:320px;overflow:auto;">
+        <div class="small fw-semibold px-2 py-1 border-bottom mb-1">Recent Activity</div>
+        {% if recent_activity %}
+          {% for act in recent_activity[:6] %}
+            <div class="px-2 py-1 border-bottom small">
+              <div class="fw-medium">{{ act.label }}</div>
+              <div class="piq-muted" style="font-size:11px;">{{ act.created_at }}</div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="px-2 py-2 small piq-muted">No recent events.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="dropdown">
+      <button class="btn btn-sm btn-light border d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        <span class="d-inline-flex align-items-center justify-content-center rounded-circle text-white fw-semibold" style="width:22px;height:22px;font-size:11px;background:#3454D1;">
+          {{ current_user.display_name[:1]|upper }}
+        </span>
+        <span class="small fw-medium d-none d-sm-inline">{{ current_user.display_name }}</span>
+        <i data-lucide="chevron-down" style="width:14px;height:14px;"></i>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end shadow-sm small">
+        <li class="px-3 py-2 border-bottom">
+          <div class="fw-semibold">{{ current_user.display_name }}</div>
+          <div class="piq-muted" style="font-size:11px;">{{ current_user.email }}</div>
+        </li>
+        <li><a class="dropdown-item" href="/settings">Account Settings</a></li>
+        <li><a class="dropdown-item" href="/help">Documentation</a></li>
+        <li><hr class="dropdown-divider" /></li>
+        <li>
+          <form method="post" action="/logout" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="dropdown-item text-danger">Sign out</button>
+          </form>
+        </li>
+      </ul>
+    </div>
+  </div>
+</header>

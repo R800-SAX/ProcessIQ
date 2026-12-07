@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ dashboard.title }} — Published BI Dashboard — ProcessIQ{% endblock %}
+
+{% block body %}
+<header class="piq-topbar px-4 d-flex align-items-center justify-content-between">
+  <div class="d-flex align-items-center gap-2 small">
+    <a href="/projects/{{ project.id }}/bi" class="text-decoration-none piq-muted">BI Studio</a>
+    <span class="piq-muted">/</span>
+    <span class="fw-semibold">{{ dashboard.title }}</span>
+    <span class="badge text-bg-success ms-1">Published v{{ dashboard.version }}</span>
+  </div>
+  <a href="/projects/{{ project.id }}/bi" class="btn btn-sm btn-outline-secondary">Back to Studio</a>
+</header>
+
+<main class="container-fluid p-4">
+  <div id="pubWidgets" class="row g-3"></div>
+</main>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script>
+const csrfToken = "{{ csrf_token() }}";
+const dashId = "{{ dashboard.id }}";
+
+(async () => {
+  const [dRes, qRes] = await Promise.all([
+    fetch(`/api/v1/bi/dashboards/${dashId}`),
+    fetch(`/api/v1/bi/dashboards/${dashId}/query`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      body: JSON.stringify({})
+    })
+  ]);
+  if (!dRes.ok || !qRes.ok) return;
+  const dash = (await dRes.json()).data;
+  const qData = (await qRes.json()).data.widgets;
+  const container = document.getElementById("pubWidgets");
+  dash.pages.forEach(page => {
+    page.widgets.forEach(w => {
+      const col = document.createElement("div");
+      col.className = "col-lg-6";
+      col.innerHTML = `<div class="piq-card p-3"><h2 class="h6 fw-semibold mb-2">${w.title}</h2><div id="pub_${w.id}" style="height:300px;"></div></div>`;
+      container.appendChild(col);
+      const res = qData[w.id];
+      if (res && res.traces) {
+        Plotly.newPlot(`pub_${w.id}`, res.traces, { ...(res.layout || {}), margin: { t: 20, r: 15, l: 45, b: 40 } }, { responsive: true });
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}
