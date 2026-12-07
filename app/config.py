@@ -19,9 +19,11 @@ def build_engine_options(db_url: str) -> dict:
     """Build SQLAlchemy engine options with dynamic certifi SSL for PyMySQL."""
     options: dict = {
         "pool_pre_ping": True,
-        "pool_recycle": 300,
+        "pool_recycle": 280,
     }
     if db_url.startswith("mysql+pymysql://"):
+        options["pool_size"] = int(os.environ.get("DB_POOL_SIZE", "3"))
+        options["max_overflow"] = int(os.environ.get("DB_MAX_OVERFLOW", "2"))
         options["connect_args"] = {
             "ssl_ca": certifi.where(),
             "ssl_verify_cert": True,
@@ -30,13 +32,14 @@ def build_engine_options(db_url: str) -> dict:
     return options
 
 
+_IS_EPHEMERAL_CLOUD = bool(os.environ.get("VERCEL") or os.environ.get("RENDER"))
 _DEFAULT_DB_URL = normalize_database_url(
     os.environ.get("DATABASE_URL", "sqlite:///processiq_dev.db")
 )
 _DEFAULT_UPLOAD_DIR = os.environ.get(
     "UPLOAD_DIR",
     "/tmp/processiq_instance/uploads"
-    if os.environ.get("VERCEL")
+    if _IS_EPHEMERAL_CLOUD
     else "instance/uploads",
 )
 _REDIS_URL = os.environ.get("REDIS_URL", "").strip()

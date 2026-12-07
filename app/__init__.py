@@ -33,7 +33,9 @@ def create_app(config_name: str | None = None) -> Flask:
         ProductionConfig.validate()
 
     instance_path = os.environ.get("INSTANCE_PATH") or (
-        "/tmp/processiq_instance" if os.environ.get("VERCEL") else None
+        "/tmp/processiq_instance"
+        if (os.environ.get("VERCEL") or os.environ.get("RENDER"))
+        else None
     )
     app = Flask(
         __name__,

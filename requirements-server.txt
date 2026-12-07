@@ -1,5 +1,4 @@
-# Server and background worker dependencies for Docker / VPS / Railway / Render deployments
-# Install alongside requirements.txt: pip install -r requirements.txt -r requirements-server.txt
-gunicorn>=21.2,<23.0
+# Optional background worker dependencies for standalone Celery + Redis deployments
+-r requirements.txt
 celery>=5.3,<6.0
 redis>=5.0,<6.0
