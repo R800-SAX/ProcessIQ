@@ -2,13 +2,20 @@ import os
 
 from dotenv import load_dotenv
 from flask import Flask, g, jsonify
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.api.v1 import api_v1_bp
 from app.blueprints.auth import auth_bp
 from app.blueprints.bi import bi_bp
 from app.blueprints.project_modules import project_modules_bp
 from app.blueprints.public import public_bp
-from app.config import CONFIG_MAP, ProductionConfig
+from app.config import (
+    CONFIG_MAP,
+    ProductionConfig,
+    TestingConfig,
+    build_engine_options,
+    normalize_database_url,
+)
 from app.extensions import csrf, db, limiter, login_manager, migrate
 from app.utils.logging import configure_logging
 
@@ -25,8 +32,28 @@ def create_app(config_name: str | None = None) -> Flask:
     if config_cls is ProductionConfig:
         ProductionConfig.validate()
 
-    app = Flask(__name__, instance_relative_config=True)
+    instance_path = os.environ.get("INSTANCE_PATH") or (
+        "/tmp/processiq_instance" if os.environ.get("VERCEL") else None
+    )
+    app = Flask(
+        __name__,
+        instance_relative_config=True,
+        instance_path=instance_path,
+    )
     app.config.from_object(config_cls)
+
+    if config_cls is not TestingConfig:
+        env_secret = os.environ.get("SECRET_KEY")
+        if env_secret:
+            app.config["SECRET_KEY"] = env_secret
+        env_db_url = os.environ.get("DATABASE_URL")
+        if env_db_url:
+            normalized_url = normalize_database_url(env_db_url)
+            app.config["SQLALCHEMY_DATABASE_URI"] = normalized_url
+            app.config["SQLALCHEMY_ENGINE_OPTIONS"] = build_engine_options(normalized_url)
+
+    if config_cls is ProductionConfig:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     os.makedirs(app.instance_path, exist_ok=True)
     upload_dir = app.config.get("UPLOAD_DIR", "instance/uploads")

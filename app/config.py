@@ -2,29 +2,68 @@ import os
 from datetime import timedelta
 from typing import ClassVar
 
+import certifi
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+def normalize_database_url(db_url: str) -> str:
+    """Normalize mysql:// URIs to mysql+pymysql:// for SQLAlchemy."""
+    if db_url.startswith("mysql://"):
+        return "mysql+pymysql://" + db_url[len("mysql://") :]
+    return db_url
+
+
+def build_engine_options(db_url: str) -> dict:
+    """Build SQLAlchemy engine options with dynamic certifi SSL for PyMySQL."""
+    options: dict = {
+        "pool_pre_ping": True,
+        "pool_recycle": 300,
+    }
+    if db_url.startswith("mysql+pymysql://"):
+        options["connect_args"] = {
+            "ssl_ca": certifi.where(),
+            "ssl_verify_cert": True,
+            "ssl_verify_identity": True,
+        }
+    return options
+
+
+_DEFAULT_DB_URL = normalize_database_url(
+    os.environ.get("DATABASE_URL", "sqlite:///processiq_dev.db")
+)
+_DEFAULT_UPLOAD_DIR = os.environ.get(
+    "UPLOAD_DIR",
+    "/tmp/processiq_instance/uploads"
+    if os.environ.get("VERCEL")
+    else "instance/uploads",
+)
+_REDIS_URL = os.environ.get("REDIS_URL", "").strip()
+
 
 class BaseConfig:
     """Base configuration shared across all environments."""
 
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-insecure-secret-key")
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL", "sqlite:///processiq_dev.db"
-    )
+    SQLALCHEMY_DATABASE_URI = _DEFAULT_DB_URL
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS: ClassVar[dict] = {
-        "pool_pre_ping": True,
-        "pool_recycle": 300,
-    }
+    SQLALCHEMY_ENGINE_OPTIONS: ClassVar[dict] = build_engine_options(_DEFAULT_DB_URL)
 
-    REDIS_URL = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379/0")
-    CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://127.0.0.1:6379/1")
-    CELERY_RESULT_BACKEND = os.environ.get(
-        "CELERY_RESULT_BACKEND", "redis://127.0.0.1:6379/2"
+    REDIS_URL = _REDIS_URL
+    CELERY_BROKER_URL = os.environ.get(
+        "CELERY_BROKER_URL", _REDIS_URL or "memory://"
     )
-    TASKS_EAGER = os.environ.get("TASKS_EAGER", "true").lower() == "true"
+    CELERY_RESULT_BACKEND = os.environ.get(
+        "CELERY_RESULT_BACKEND", _REDIS_URL or "cache+memory://"
+    )
+    TASKS_EAGER = (
+        os.environ.get("TASKS_EAGER", "true").lower() == "true"
+        or not bool(_REDIS_URL)
+    )
 
     STORAGE_BACKEND = os.environ.get("STORAGE_BACKEND", "local")
-    UPLOAD_DIR = os.environ.get("UPLOAD_DIR", "instance/uploads")
+    UPLOAD_DIR = _DEFAULT_UPLOAD_DIR
     MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "25"))
     MAX_CONTENT_LENGTH = MAX_UPLOAD_MB * 1024 * 1024
     MAX_EVENT_ROWS = int(os.environ.get("MAX_EVENT_ROWS", "250000"))
@@ -41,7 +80,7 @@ class BaseConfig:
     PERMANENT_SESSION_LIFETIME = timedelta(hours=12)
     WTF_CSRF_ENABLED = True
 
-    RATELIMIT_STORAGE_URI = "memory://"
+    RATELIMIT_STORAGE_URI = _REDIS_URL or "memory://"
 
 
 class DevelopmentConfig(BaseConfig):
@@ -59,9 +98,13 @@ class TestingConfig(BaseConfig):
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "TEST_DATABASE_URL", "sqlite:///:memory:"
     )
+    SQLALCHEMY_ENGINE_OPTIONS: ClassVar[dict] = {
+        "pool_pre_ping": True,
+    }
     WTF_CSRF_ENABLED = False
     TASKS_EAGER = True
     RATELIMIT_ENABLED = False
+    RATELIMIT_STORAGE_URI = "memory://"
 
 
 class ProductionConfig(BaseConfig):
@@ -69,7 +112,7 @@ class ProductionConfig(BaseConfig):
 
     DEBUG = False
     SESSION_COOKIE_SECURE = True
-    RATELIMIT_STORAGE_URI = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379/0")
+    RATELIMIT_STORAGE_URI = _REDIS_URL or "memory://"
 
     @classmethod
     def validate(cls) -> None:
