@@ -1,91 +1,410 @@
 {% extends "base.html" %}
-{% block title %}ProcessIQ — Business Process Intelligence{% endblock %}
+{% block title %}ProcessIQ — Process Intelligence &amp; Business Analytics{% endblock %}
+
+{% block head_extra %}
+<style>
+  .lp-nav { background: #FFFFFF; border-bottom: 1px solid #E2E8F0; }
+  .lp-section { padding: 56px 0; }
+  .lp-section-alt { background: #F5F7FA; border-top: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; }
+  .lp-section-navy { background: #172033; color: #FFFFFF; }
+  .lp-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #3454D1; margin-bottom: 8px; }
+  .lp-h1 { font-size: 36px; line-height: 1.18; font-weight: 600; letter-spacing: -0.025em; color: #172033; }
+  .lp-h2 { font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; color: #172033; }
+  .lp-preview-frame { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; box-shadow: 0 4px 16px rgba(23, 32, 51, 0.06); overflow: hidden; }
+  .lp-preview-bar { background: #F5F7FA; border-bottom: 1px solid #E2E8F0; padding: 8px 12px; font-size: 12px; color: #64748B; }
+  .lp-step-num { font-size: 12px; font-weight: 600; color: #3454D1; font-variant-numeric: tabular-nums; }
+  .lp-code { background: #0F172A; color: #E2E8F0; border-radius: 6px; padding: 14px 16px; font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (max-width: 767.98px) { .lp-h1 { font-size: 28px; } .lp-h2 { font-size: 22px; } .lp-section { padding: 40px 0; } }
+</style>
+{% endblock %}
 
 {% block body %}
-<header class="border-bottom bg-white">
+<!-- 1. Navigation Bar -->
+<header class="lp-nav sticky-top">
   <div class="container py-3 d-flex align-items-center justify-content-between">
     <a href="/" class="text-decoration-none d-flex align-items-center gap-2 fw-semibold text-dark">
-      <i data-lucide="git-branch" style="width:20px;height:20px;color:#3454D1;"></i>
+      <span class="d-inline-flex align-items-center justify-content-center rounded-2" style="width:28px;height:28px;background:#3454D1;color:#FFFFFF;">
+        <i data-lucide="git-branch" style="width:16px;height:16px;"></i>
+      </span>
       <span>ProcessIQ</span>
     </a>
-    <nav class="d-flex align-items-center gap-3">
-      <a href="/api/v1/health/live" class="text-decoration-none piq-muted small">System Status</a>
-      {% if current_user.is_authenticated %}
-        <a href="/workspaces" class="btn btn-sm piq-btn-primary px-3">Workspaces</a>
-      {% else %}
-        <a href="/login" class="text-decoration-none small fw-medium text-dark">Sign in</a>
-        <a href="/register" class="btn btn-sm piq-btn-primary px-3">Get started</a>
-      {% endif %}
+
+    <nav class="d-none d-md-flex align-items-center gap-4 small">
+      <a href="#platform" class="text-decoration-none piq-muted">Platform</a>
+      <a href="#process-intelligence" class="text-decoration-none piq-muted">Process Mining</a>
+      <a href="#bi-studio" class="text-decoration-none piq-muted">BI Studio</a>
+      <a href="#ml-analytics" class="text-decoration-none piq-muted">Predictive ML</a>
+      <a href="#reporting" class="text-decoration-none piq-muted">Reporting</a>
     </nav>
+
+    <div class="d-flex align-items-center gap-2">
+      {% if current_user.is_authenticated %}
+        <a href="/workspaces" class="btn btn-sm piq-btn-primary px-3">Open Workspaces</a>
+      {% else %}
+        <a href="/login" class="btn btn-sm btn-light border px-3">Sign in</a>
+        <a href="/register" class="btn btn-sm piq-btn-primary px-3">Get Started</a>
+      {% endif %}
+    </div>
   </div>
 </header>
 
-<main class="container py-5">
-  <div class="row justify-content-center">
-    <div class="col-lg-9">
-      <div class="piq-card p-4 p-md-5 mb-4">
-        <p class="text-uppercase small fw-semibold mb-2" style="color:#3454D1;letter-spacing:0.05em;">
-          Operational Intelligence
-        </p>
-        <h1 class="piq-title mb-3">
-          Turn timestamped event logs into clear process decisions.
-        </h1>
-        <p class="piq-muted mb-4">
-          ProcessIQ discovers actual workflows from CSV and XLSX event logs, measures cycle times and
-          rework, flags bottlenecks and conformance deviations, and supports what-if simulation.
-        </p>
-        <div class="d-flex flex-wrap gap-2">
-          {% if current_user.is_authenticated %}
-            <a href="/workspaces" class="btn piq-btn-primary px-3 py-2">
-              Open Workspaces
-            </a>
-          {% else %}
-            <a href="/register" class="btn piq-btn-primary px-3 py-2">
-              Create Workspace
-            </a>
-            <a href="/login" class="btn btn-outline-secondary px-3 py-2">
-              Sign in
-            </a>
-          {% endif %}
+<main>
+  <!-- 2. Split-Screen Hero with Product Preview -->
+  <section class="lp-section bg-white">
+    <div class="container">
+      <div class="row align-items-center g-4 g-lg-5">
+        <div class="col-lg-5">
+          <div class="lp-eyebrow">Process &amp; Business Intelligence</div>
+          <h1 class="lp-h1 mb-3">Understand your processes. Improve your performance.</h1>
+          <p class="piq-muted mb-4" style="font-size:15.5px;">
+            Discover workflows, analyze business data, build dashboards and identify operational inefficiencies with ProcessIQ.
+          </p>
+          <div class="d-flex flex-wrap gap-2">
+            {% if current_user.is_authenticated %}
+              <a href="/workspaces" class="btn piq-btn-primary px-4 py-2">Get Started</a>
+            {% else %}
+              <a href="/register" class="btn piq-btn-primary px-4 py-2">Get Started</a>
+            {% endif %}
+            <a href="#platform" class="btn btn-outline-secondary px-4 py-2">Explore Platform</a>
+          </div>
         </div>
-      </div>
 
-      <div class="row g-3">
-        <div class="col-md-4">
-          <div class="piq-card p-3 h-100">
-            <div class="d-flex align-items-center gap-2 mb-2 fw-semibold">
-              <i data-lucide="network" style="width:18px;height:18px;color:#3454D1;"></i>
-              <span>Process Discovery</span>
+        <div class="col-lg-7">
+          <div class="lp-preview-frame">
+            <div class="lp-preview-bar d-flex justify-content-between align-items-center">
+              <span>ProcessIQ Workspace &mdash; Synthetic Demo Preview</span>
+              <span class="piq-tabular">1,000 cases &middot; 5,224 events</span>
             </div>
-            <p class="piq-muted small mb-0">
-              Directly-follows graphs, variant distributions, and deterministic event ordering.
-            </p>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="piq-card p-3 h-100">
-            <div class="d-flex align-items-center gap-2 mb-2 fw-semibold">
-              <i data-lucide="activity" style="width:18px;height:18px;color:#3454D1;"></i>
-              <span>Bottlenecks &amp; SLA</span>
+            <div class="p-3">
+              <div class="row g-2 mb-3 piq-tabular">
+                <div class="col-4">
+                  <div class="p-2 border rounded-2 bg-light">
+                    <div class="piq-muted" style="font-size:11px;">COMPLETED CASES</div>
+                    <div class="fw-semibold fs-6">1,000</div>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div class="p-2 border rounded-2 bg-light">
+                    <div class="piq-muted" style="font-size:11px;">MEDIAN CYCLE TIME</div>
+                    <div class="fw-semibold fs-6" style="color:#3454D1;">33.6 h</div>
+                  </div>
+                </div>
+                <div class="col-4">
+                  <div class="p-2 border rounded-2 bg-light">
+                    <div class="piq-muted" style="font-size:11px;">REWORK RATE</div>
+                    <div class="fw-semibold fs-6" style="color:#D97706;">11.2%</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="border rounded-2 p-2 mb-3">
+                <div class="small fw-semibold mb-2">Observed Workflow Transitions (DFG Preview)</div>
+                <div class="d-flex flex-wrap align-items-center gap-2 small">
+                  <span class="px-2 py-1 border rounded-1 bg-light">Order Received</span>
+                  <i data-lucide="arrow-right" style="width:14px;height:14px;color:#64748B;"></i>
+                  <span class="px-2 py-1 border rounded-1 bg-light">Payment Verified</span>
+                  <i data-lucide="arrow-right" style="width:14px;height:14px;color:#64748B;"></i>
+                  <span class="px-2 py-1 border rounded-1 bg-light">Dispatched</span>
+                  <i data-lucide="arrow-right" style="width:14px;height:14px;color:#DC2626;"></i>
+                  <span class="px-2 py-1 border rounded-1" style="border-color:#DC2626 !important;color:#DC2626;background:#FEF2F2;">Delivered (23.6h median)</span>
+                </div>
+              </div>
+
+              <canvas id="heroPreviewChart" height="115"></canvas>
             </div>
-            <p class="piq-muted small mb-0">
-              Inter-event gap analysis, rework detection, and cohort-aware KPI reporting.
-            </p>
-          </div>
-        </div>
-        <div class="col-md-4">
-          <div class="piq-card p-3 h-100">
-            <div class="d-flex align-items-center gap-2 mb-2 fw-semibold">
-              <i data-lucide="sliders" style="width:18px;height:18px;color:#3454D1;"></i>
-              <span>What-If Simulation</span>
-            </div>
-            <p class="piq-muted small mb-0">
-              Discrete-event simulation with reproducible seeds and explicit assumptions.
-            </p>
           </div>
         </div>
       </div>
     </div>
-  </div>
+  </section>
+
+  <!-- 3. Platform Capabilities Strip -->
+  <section id="platform" class="lp-section-alt py-4">
+    <div class="container">
+      <div class="row g-3">
+        <div class="col-6 col-lg-3">
+          <div class="d-flex align-items-start gap-2">
+            <i data-lucide="network" class="mt-1 flex-shrink-0" style="width:18px;height:18px;color:#3454D1;"></i>
+            <div>
+              <div class="fw-semibold small">Process Discovery</div>
+              <div class="piq-muted" style="font-size:12.5px;">Directly-follows graphs, variants, and conformance rules.</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="d-flex align-items-start gap-2">
+            <i data-lucide="bar-chart-big" class="mt-1 flex-shrink-0" style="width:18px;height:18px;color:#3454D1;"></i>
+            <div>
+              <div class="fw-semibold small">Self-Service BI Studio</div>
+              <div class="piq-muted" style="font-size:12.5px;">Drag-and-drop Plotly dashboards, IQ Expressions, and slicers.</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="d-flex align-items-start gap-2">
+            <i data-lucide="terminal" class="mt-1 flex-shrink-0" style="width:18px;height:18px;color:#3454D1;"></i>
+            <div>
+              <div class="fw-semibold small">Data &amp; SQL Studio</div>
+              <div class="piq-muted" style="font-size:12.5px;">Power Query transforms and isolated DuckDB SQL queries.</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3">
+          <div class="d-flex align-items-start gap-2">
+            <i data-lucide="cpu" class="mt-1 flex-shrink-0" style="width:18px;height:18px;color:#3454D1;"></i>
+            <div>
+              <div class="fw-semibold small">Predictive ML &amp; SimPy</div>
+              <div class="piq-muted" style="font-size:12.5px;">Anomaly detection, SLA risk, remaining time, and simulation.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Process Intelligence Showcase -->
+  <section id="process-intelligence" class="lp-section bg-white">
+    <div class="container">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-5">
+          <div class="lp-eyebrow">Process Intelligence</div>
+          <h2 class="lp-h2 mb-3">Trace actual execution paths from timestamped event logs.</h2>
+          <p class="piq-muted small mb-3">
+            ProcessIQ sorts events deterministically by UTC timestamp and source row order to construct directly-follows graphs, isolate rework loops, and rank transition bottlenecks without altering raw metrics.
+          </p>
+          <ul class="list-unstyled small vstack gap-2 mb-0">
+            <li class="d-flex align-items-center gap-2"><i data-lucide="check" style="width:15px;height:15px;color:#15803D;"></i><span>Interactive Cytoscape.js graph with frequency &amp; duration views</span></li>
+            <li class="d-flex align-items-center gap-2"><i data-lucide="check" style="width:15px;height:15px;color:#15803D;"></i><span>Cohort-aware KPIs separating completed cycle time from observed span</span></li>
+            <li class="d-flex align-items-center gap-2"><i data-lucide="check" style="width:15px;height:15px;color:#15803D;"></i><span>Kruskal-Wallis statistical group comparison across departments</span></li>
+          </ul>
+        </div>
+        <div class="col-lg-7">
+          <div class="piq-card overflow-hidden">
+            <div class="px-3 py-2 border-bottom bg-light small fw-semibold">Ranked Bottleneck Transitions (Sample Structure)</div>
+            <table class="table table-sm small mb-0">
+              <thead class="table-light">
+                <tr><th>Transition</th><th>Occurrences</th><th>Median Gap</th><th>P90 Gap</th></tr>
+              </thead>
+              <tbody class="piq-tabular">
+                <tr><td class="fw-medium">Dispatched &rarr; Delivered</td><td>940</td><td>23.6 h</td><td>51.2 h</td></tr>
+                <tr><td class="fw-medium">Warehouse Pick &rarr; Quality Check</td><td>884</td><td>11.4 h</td><td>28.9 h</td></tr>
+                <tr><td class="fw-medium">Payment Verified &rarr; Warehouse Pick</td><td>1,012</td><td>3.2 h</td><td>9.4 h</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Business Intelligence Dashboard Showcase (Dark Navy Contrast) -->
+  <section id="bi-studio" class="lp-section lp-section-navy">
+    <div class="container">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-6">
+          <div class="lp-eyebrow" style="color:#93C5FD;">Business Intelligence Studio</div>
+          <h2 class="lp-h2 text-white mb-3">Self-service modeling, IQ Expressions, and multi-page dashboards.</h2>
+          <p class="text-white-50 small mb-3">
+            Import general business tables without requiring event-log columns. Clean data visually, validate 1:1 and 1:N relationships to prevent double counting, and arrange interactive Plotly charts on a GridStack canvas.
+          </p>
+          <div class="row g-2 small text-white-50">
+            <div class="col-6">&bull; 20+ Plotly &amp; Leaflet chart types</div>
+            <div class="col-6">&bull; Visual Power Query step pipeline</div>
+            <div class="col-6">&bull; Cytoscape relationship validator</div>
+            <div class="col-6">&bull; Workspace-scoped publishing</div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="p-3 rounded-2 border" style="background:#0F172A;border-color:#334155 !important;">
+            <div class="small text-white-50 mb-2">IQ Expressions &mdash; Safe Lark-Parsed Formula</div>
+            <div class="lp-code mb-3" style="background:#1E293B;">
+              ProfitMargin = DIVIDE(SUM([Profit]), SUM([Sales]), 0)
+            </div>
+            <div class="row g-2 small text-white-50">
+              <div class="col-6">
+                <div class="p-2 rounded-1" style="background:#1E293B;">
+                  <div style="font-size:11px;">SUPPORTED FUNCTIONS</div>
+                  <div class="text-white">SUM, AVG, DISTINCTCOUNT, IF, CASE, RUNNING_TOTAL, RANK</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="p-2 rounded-1" style="background:#1E293B;">
+                  <div style="font-size:11px;">EXECUTION SAFETY</div>
+                  <div class="text-white">Restricted AST parser (zero eval/exec)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Data Analyst Studio Showcase -->
+  <section class="lp-section bg-white">
+    <div class="container">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-6">
+          <div class="lp-code">
+            <div class="text-white-50 mb-2" style="font-size:11px;">Isolated DuckDB SQL Studio (enable_external_access=false)</div>
+            SELECT Region, Category,<br />
+            &nbsp;&nbsp;ROUND(SUM(Sales), 2) AS total_sales,<br />
+            &nbsp;&nbsp;COUNT(DISTINCT OrderID) AS orders<br />
+            FROM superstore_sales<br />
+            GROUP BY Region, Category<br />
+            ORDER BY total_sales DESC;
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="lp-eyebrow">Data Analyst Studio</div>
+          <h2 class="lp-h2 mb-3">Validated ingestion and isolated analytical SQL.</h2>
+          <p class="piq-muted small mb-0">
+            Ingest CSV, XLSX, JSON, Parquet, or read-only database tables. Validation flags malformed timestamps, missing IDs, and duplicate rows before committing, while DuckDB executes read-only SQL queries isolated from application authentication tables.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Predictive Analytics & Machine Learning -->
+  <section id="ml-analytics" class="lp-section lp-section-alt">
+    <div class="container">
+      <div class="mb-4">
+        <div class="lp-eyebrow">Predictive Analytics &amp; Simulation</div>
+        <h2 class="lp-h2 mb-1">Leakage-free models evaluated against baselines.</h2>
+        <p class="piq-muted small mb-0">All models use chronological case-level train/test splits and prefix-only features.</p>
+      </div>
+      <div class="piq-card overflow-hidden">
+        <div class="table-responsive">
+          <table class="table table-sm align-middle small mb-0">
+            <thead class="table-light">
+              <tr><th>Task</th><th>Algorithms</th><th>Evaluation Metrics</th><th>Guardrails</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="fw-medium">Anomaly Detection</td><td>IsolationForest + IQR</td><td>Score distribution, outlier flags</td><td>Minimum 50 cases; exploratory only</td></tr>
+              <tr><td class="fw-medium">Remaining Time</td><td>HistGradientBoosting, RandomForest</td><td>MAE, RMSE, MedAE, R&sup2;, vs. Median Baseline</td><td>Minimum 100 cases; empirical residuals</td></tr>
+              <tr><td class="fw-medium">SLA Breach Risk</td><td>LogisticRegression, RandomForest</td><td>PR-AUC, ROC-AUC, Precision, Recall, Confusion Matrix</td><td>Minimum 20 positive/negative cases</td></tr>
+              <tr><td class="fw-medium">Next Activity</td><td>First-order Markov Chain</td><td>Top-1 Accuracy, Top-3 Accuracy, Macro F1</td><td>Chronological transition evaluation</td></tr>
+              <tr><td class="fw-medium">What-If Simulation</td><td>SimPy Discrete-Event Engine</td><td>Cycle time, wait time, utilization, throughput</td><td>30 replications with comparable seeds</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Industry-Specific Applications -->
+  <section class="lp-section bg-white">
+    <div class="container">
+      <div class="mb-4">
+        <div class="lp-eyebrow">Industry Applications</div>
+        <h2 class="lp-h2 mb-1">Built on a domain-independent event and BI schema.</h2>
+      </div>
+      <div class="row g-3 small">
+        <div class="col-md-4"><div class="p-3 border rounded-2 h-100"><div class="fw-semibold mb-1">E-Commerce &amp; Retail</div><div class="piq-muted">Order-to-delivery cycle times, payment retry rework, and regional sales dashboards.</div></div></div>
+        <div class="col-md-4"><div class="p-3 border rounded-2 h-100"><div class="fw-semibold mb-1">Healthcare Operations</div><div class="piq-muted">Patient registration-to-discharge bottlenecks and triage SLA compliance.</div></div></div>
+        <div class="col-md-4"><div class="p-3 border rounded-2 h-100"><div class="fw-semibold mb-1">Banking &amp; Loans</div><div class="piq-muted">Underwriting stage durations, document rework loops, and approval risk.</div></div></div>
+        <div class="col-md-4"><div class="p-3 border rounded-2 h-100"><div class="fw-semibold mb-1">IT Service Management</div><div class="piq-muted">L1-to-L2 escalation delays, ticket bouncing, and resolution time forecasting.</div></div></div>
+        <div class="col-md-4"><div class="p-3 border rounded-2 h-100"><div class="fw-semibold mb-1">Manufacturing</div><div class="piq-muted">Work-order routing conformance, quality inspection delays, and throughput.</div></div></div>
+        <div class="col-md-4"><div class="p-3 border rounded-2 h-100"><div class="fw-semibold mb-1">Recruitment &amp; Admissions</div><div class="piq-muted">Candidate pipeline drop-offs, committee review delays, and stage durations.</div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. How ProcessIQ Works -->
+  <section class="lp-section lp-section-alt">
+    <div class="container">
+      <div class="mb-4">
+        <div class="lp-eyebrow">Workflow</div>
+        <h2 class="lp-h2 mb-0">How ProcessIQ works</h2>
+      </div>
+      <div class="row g-3 small">
+        <div class="col-md-3"><div class="p-3 bg-white border rounded-2 h-100"><div class="lp-step-num mb-1">01</div><div class="fw-semibold mb-1">Connect &amp; Validate</div><div class="piq-muted">Upload CSV, XLSX, JSON, or Parquet and validate schemas before committing.</div></div></div>
+        <div class="col-md-3"><div class="p-3 bg-white border rounded-2 h-100"><div class="lp-step-num mb-1">02</div><div class="fw-semibold mb-1">Discover &amp; Model</div><div class="piq-muted">Generate DFGs, variants, bottlenecks, or build star-schema BI models.</div></div></div>
+        <div class="col-md-3"><div class="p-3 bg-white border rounded-2 h-100"><div class="lp-step-num mb-1">03</div><div class="fw-semibold mb-1">Predict &amp; Simulate</div><div class="piq-muted">Train baseline-compared ML models and run SimPy capacity scenarios.</div></div></div>
+        <div class="col-md-3"><div class="p-3 bg-white border rounded-2 h-100"><div class="lp-step-num mb-1">04</div><div class="fw-semibold mb-1">Publish &amp; Export</div><div class="piq-muted">Share workspace dashboards and export corporate A4 PDF and Excel reports.</div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. Executive Reporting Showcase -->
+  <section id="reporting" class="lp-section bg-white">
+    <div class="container">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-6">
+          <div class="lp-eyebrow">Executive Reporting</div>
+          <h2 class="lp-h2 mb-3">Board-ready A4 PDFs and multi-sheet Excel workbooks.</h2>
+          <p class="piq-muted small mb-0">
+            Generate structured PDFs using ReportLab Platypus and 220-DPI Matplotlib charts—complete with cover page, KPI cards, DFG diagrams, bottleneck tables, ML evaluation metrics, and an operational action plan—or export formatted OpenPyXL workbooks and formula-safe CSVs.
+          </p>
+        </div>
+        <div class="col-lg-6">
+          <div class="piq-card p-3 small">
+            <div class="fw-semibold mb-2">Included Export Formats</div>
+            <div class="d-flex justify-content-between py-2 border-bottom"><span>Corporate A4 PDF (5 Report Types)</span><span class="piq-muted">ReportLab + Matplotlib</span></div>
+            <div class="d-flex justify-content-between py-2 border-bottom"><span>Multi-Sheet Workbook with Charts</span><span class="piq-muted">OpenPyXL (.xlsx)</span></div>
+            <div class="d-flex justify-content-between py-2"><span>Formula-Safe Tabular Export</span><span class="piq-muted">Sanitized .csv</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11. Final Call to Action -->
+  <section class="lp-section lp-section-navy">
+    <div class="container text-center">
+      <h2 class="lp-h2 text-white mb-2">Start analyzing your operational data.</h2>
+      <p class="text-white-50 small mb-4">Create a workspace, upload a dataset or load synthetic demo logs, and explore your workflows.</p>
+      <div class="d-flex justify-content-center gap-2">
+        {% if current_user.is_authenticated %}
+          <a href="/workspaces" class="btn piq-btn-primary px-4 py-2">Open Workspaces</a>
+        {% else %}
+          <a href="/register" class="btn piq-btn-primary px-4 py-2">Get Started</a>
+          <a href="/login" class="btn btn-outline-light px-4 py-2">Sign in</a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
 </main>
+
+<!-- 12. Footer -->
+<footer class="border-top bg-white py-4">
+  <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small piq-muted">
+    <div class="d-flex align-items-center gap-2">
+      <strong class="text-dark">ProcessIQ</strong>
+      <span>&middot; Process &amp; Business Intelligence Platform</span>
+    </div>
+    <div class="d-flex gap-3">
+      <a href="/api/v1/health/live" class="text-decoration-none piq-muted">System Status</a>
+      <a href="/login" class="text-decoration-none piq-muted">Sign in</a>
+      <a href="/register" class="text-decoration-none piq-muted">Register</a>
+    </div>
+  </div>
+</footer>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const ctx = document.getElementById("heroPreviewChart");
+if (ctx) {
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: ["Order Received", "Payment Verified", "Dispatched", "Delivered"],
+      datasets: [{
+        label: "Demo Event Volume",
+        data: [1000, 1112, 940, 940],
+        backgroundColor: "#3454D1",
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+}
+</script>
 {% endblock %}

@@ -1,7 +1,7 @@
 # ProcessIQ Test Report
 
 ## Automated Test Suite (`pytest -v`)
-- **Result**: **28 passed in ~125s** (0 failed, 0 skipped)
+- **Result**: **35 passed** (0 failed, 0 skipped)
 - **Linter (`ruff check .`)**: **All checks passed!**
 
 ### Test Coverage Breakdown
@@ -22,3 +22,5 @@
   - `tests/integration/test_executive_reports.py`: Corporate A4 PDF & multi-sheet Excel (`Complete BI`) generation, preview, download, history, tenant isolation, and deletion using `ecommerce.csv` (5,224 events / 1,000 cases).
   - `tests/integration/test_workspace_dashboard_ui.py`: Enterprise Workspace Home Dashboard, global sidebar routes, workspace rename/delete, and split-screen auth UI.
   - `tests/integration/test_dataset_deletion.py`: Dataset deletion across failed (`ground_truth.csv`), committed (`ecommerce.csv` with dependencies -> `409` then `?confirm=true` -> `200`), and synthetic datasets, plus file cleanup & `401`/`403`/`404` checks.
+  - `tests/unit/test_bi_engines.py`: BI Power Query transformations, semantic relationship anti-double-counting, Lark IQ Expressions safety, DuckDB SQL isolation, SSRF blocking, and chart query aggregations.
+  - `tests/integration/test_bi_studio_api.py`: End-to-end BI Studio CSV import, Power Query deduplication, IQ measure, chart query, DuckDB SQL, Pareto analytics, GridStack dashboard publish, and PDF/XLSX export.

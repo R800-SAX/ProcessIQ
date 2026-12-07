@@ -23,6 +23,7 @@ class Dataset(db.Model):
     )
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=_utcnow)
 
+    project = db.relationship("Project", foreign_keys=[project_id])
     versions = db.relationship(
         "DatasetVersion",
         back_populates="dataset",

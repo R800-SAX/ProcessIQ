@@ -2,6 +2,7 @@ import io
 import os
 import secrets
 
+import duckdb
 from flask import Blueprint, g, jsonify, request, send_file
 from flask_login import current_user
 from pydantic import BaseModel, Field, ValidationError
@@ -122,7 +123,7 @@ def import_bi_dataset(pid: str):
                 src_cfg = {"dataset_version_id": dv.id}
             else:
                 return _err("VALIDATION_ERROR", "Provide a file upload or valid source_type.", 422)
-        except Exception as exc:
+        except (ValueError, RuntimeError, OSError) as exc:
             return _err("CONNECTOR_ERROR", str(exc), 422)
 
     key = save_bi_dataframe(df)
@@ -291,7 +292,7 @@ def preview_transformations():
     df = load_bi_dataframe(ds.storage_key)
     try:
         transformed = apply_transformation_steps(df, steps)
-    except Exception as exc:
+    except (ValueError, KeyError, TypeError) as exc:
         return _err("TRANSFORMATION_ERROR", str(exc), 422)
     return (
         jsonify(
@@ -324,7 +325,7 @@ def apply_transformations():
     df = load_bi_dataframe(ds.storage_key)
     try:
         transformed = apply_transformation_steps(df, steps)
-    except Exception as exc:
+    except (ValueError, KeyError, TypeError) as exc:
         return _err("TRANSFORMATION_ERROR", str(exc), 422)
 
     pipe = BITransformationPipeline.query.filter_by(bi_dataset_id=ds.id).first()
@@ -883,7 +884,7 @@ def execute_bi_sql(pid: str):
     tables = {d.name: _active_df_for_dataset(d) for d in ds_list if d.storage_key}
     try:
         res = execute_isolated_sql(body.get("sql", ""), tables, max_rows=int(body.get("limit", 500)))
-    except Exception as exc:
+    except (ValueError, duckdb.Error) as exc:
         return _err("SQL_ERROR", str(exc), 422)
     return jsonify({"data": res, "meta": {}}), 200
 

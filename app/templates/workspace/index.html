@@ -29,42 +29,103 @@
         </button>
       </div>
 
-      <!-- 2. Dynamic Overview KPI Cards -->
+      <!-- 2. Dynamic Overview KPI Cards (4-column grid on desktop) -->
       <div class="row g-3 mb-4">
-        <div class="col-6 col-md-4 col-xl-2">
+        <div class="col-6 col-xl-3">
           <div class="piq-card p-3 h-100">
             <div class="piq-kpi-label mb-1">Workspaces</div>
             <div class="piq-kpi-value">{{ kpis.total_workspaces }}</div>
+            <div class="piq-muted" style="font-size:12px;">Active Projects: <strong class="piq-tabular">{{ kpis.total_projects }}</strong></div>
           </div>
         </div>
-        <div class="col-6 col-md-4 col-xl-2">
+        <div class="col-6 col-xl-3">
           <div class="piq-card p-3 h-100">
-            <div class="piq-kpi-label mb-1">Projects</div>
-            <div class="piq-kpi-value">{{ kpis.total_projects }}</div>
-          </div>
-        </div>
-        <div class="col-6 col-md-4 col-xl-2">
-          <div class="piq-card p-3 h-100">
-            <div class="piq-kpi-label mb-1">Datasets</div>
+            <div class="piq-kpi-label mb-1">Committed Datasets</div>
             <div class="piq-kpi-value">{{ kpis.committed_datasets }}</div>
+            <div class="piq-muted" style="font-size:12px;">Event Records: <strong class="piq-tabular">{{ "{:,}".format(kpis.total_events) }}</strong></div>
           </div>
         </div>
-        <div class="col-6 col-md-4 col-xl-2">
-          <div class="piq-card p-3 h-100">
-            <div class="piq-kpi-label mb-1">Event Records</div>
-            <div class="piq-kpi-value">{{ "{:,}".format(kpis.total_events) }}</div>
-          </div>
-        </div>
-        <div class="col-6 col-md-4 col-xl-2">
+        <div class="col-6 col-xl-3">
           <div class="piq-card p-3 h-100">
             <div class="piq-kpi-label mb-1">Saved Analyses</div>
             <div class="piq-kpi-value">{{ kpis.saved_analyses }}</div>
+            <div class="piq-muted" style="font-size:12px;">Process Mining &amp; Diagnostics</div>
           </div>
         </div>
-        <div class="col-6 col-md-4 col-xl-2">
+        <div class="col-6 col-xl-3">
           <div class="piq-card p-3 h-100">
-            <div class="piq-kpi-label mb-1">Reports</div>
+            <div class="piq-kpi-label mb-1">Generated Reports</div>
             <div class="piq-kpi-value">{{ kpis.generated_reports }}</div>
+            <div class="piq-muted" style="font-size:12px;">Executive PDF, Excel &amp; CSV</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2b. Core Platform Modules (4-column grid) -->
+      {% set active_pid = recent_projects[0].project.id if recent_projects else None %}
+      <div class="row g-3 mb-4">
+        <div class="col-md-6 col-xl-3">
+          <div class="piq-card piq-card-hover p-3 h-100 d-flex flex-column">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="d-inline-flex align-items-center justify-content-center rounded-2" style="width:30px;height:30px;background:rgba(52,84,209,0.09);color:#3454D1;">
+                <i data-lucide="network" style="width:16px;height:16px;"></i>
+              </span>
+              <h2 class="h6 fw-semibold mb-0">Process Intelligence</h2>
+            </div>
+            <p class="piq-muted small mb-3 flex-grow-1">Discover Directly-Follows Graphs, variants, bottlenecks, and conformance deviations.</p>
+            {% if active_pid %}
+              <a href="/projects/{{ active_pid }}/explorer" class="btn btn-sm btn-outline-primary">Open Process Explorer</a>
+            {% else %}
+              <button type="button" class="btn btn-sm btn-outline-secondary" disabled>Create a project first</button>
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <div class="piq-card piq-card-hover p-3 h-100 d-flex flex-column">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="d-inline-flex align-items-center justify-content-center rounded-2" style="width:30px;height:30px;background:rgba(21,128,61,0.09);color:#15803D;">
+                <i data-lucide="database" style="width:16px;height:16px;"></i>
+              </span>
+              <h2 class="h6 fw-semibold mb-0">Data Analyst Studio</h2>
+            </div>
+            <p class="piq-muted small mb-3 flex-grow-1">Upload CSV/XLSX logs, validate schemas, profile data, and run isolated DuckDB SQL.</p>
+            {% if active_pid %}
+              <a href="/projects/{{ active_pid }}/data" class="btn btn-sm btn-outline-primary">Open Data Manager</a>
+            {% else %}
+              <button type="button" class="btn btn-sm btn-outline-secondary" disabled>Create a project first</button>
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <div class="piq-card piq-card-hover p-3 h-100 d-flex flex-column">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="d-inline-flex align-items-center justify-content-center rounded-2" style="width:30px;height:30px;background:rgba(52,84,209,0.09);color:#3454D1;">
+                <i data-lucide="bar-chart-big" style="width:16px;height:16px;"></i>
+              </span>
+              <h2 class="h6 fw-semibold mb-0">Business Intelligence Studio</h2>
+            </div>
+            <p class="piq-muted small mb-3 flex-grow-1">Transform tables, model relationships, write IQ Expressions, and build GridStack dashboards.</p>
+            {% if active_pid %}
+              <a href="/projects/{{ active_pid }}/bi" class="btn btn-sm btn-outline-primary">Open BI Studio</a>
+            {% else %}
+              <button type="button" class="btn btn-sm btn-outline-secondary" disabled>Create a project first</button>
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-md-6 col-xl-3">
+          <div class="piq-card piq-card-hover p-3 h-100 d-flex flex-column">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="d-inline-flex align-items-center justify-content-center rounded-2" style="width:30px;height:30px;background:rgba(217,119,6,0.10);color:#D97706;">
+                <i data-lucide="cpu" style="width:16px;height:16px;"></i>
+              </span>
+              <h2 class="h6 fw-semibold mb-0">Predictive Intelligence</h2>
+            </div>
+            <p class="piq-muted small mb-3 flex-grow-1">Train IsolationForest anomaly detection, remaining-time, SLA risk, and SimPy simulations.</p>
+            {% if active_pid %}
+              <a href="/projects/{{ active_pid }}/predictions" class="btn btn-sm btn-outline-primary">Open Predictions</a>
+            {% else %}
+              <button type="button" class="btn btn-sm btn-outline-secondary" disabled>Create a project first</button>
+            {% endif %}
           </div>
         </div>
       </div>
@@ -177,9 +238,44 @@
         {% endif %}
       </section>
 
-      <!-- 5. Recent Projects + Latest Analytics Overview -->
+      <!-- 5. Two-Column Analytics Charts -->
       <div class="row g-3 mb-4">
-        <div class="col-lg-7">
+        <div class="col-lg-6">
+          <div class="piq-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h2 class="h6 fw-semibold mb-0">Daily Case Throughput</h2>
+              {% if latest_analytics %}
+                <span class="badge text-bg-light border">{{ latest_analytics.project.name }} &middot; {{ latest_analytics.dataset_name }}</span>
+              {% endif %}
+            </div>
+            {% if latest_analytics and latest_analytics.kpis.trends %}
+              <canvas id="homeThroughputChart" height="150"></canvas>
+            {% else %}
+              <p class="piq-muted small mb-0">Run an analysis inside a project to view daily case throughput.</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="piq-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h2 class="h6 fw-semibold mb-0">Activity Frequency</h2>
+              {% if latest_analytics %}
+                <span class="small piq-muted">SLA: {{ latest_analytics.sla_label }} &middot; Top Bottleneck: {{ latest_analytics.top_bottleneck }}</span>
+              {% endif %}
+            </div>
+            {% if latest_analytics and latest_analytics.activities %}
+              <canvas id="homeActivityChart" height="150"></canvas>
+            {% else %}
+              <p class="piq-muted small mb-0">No saved activity distribution available yet.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- 5b. Recent Projects + Latest KPIs -->
+      <div class="row g-3 mb-4">
+        <div class="col-lg-8">
           <div class="piq-card p-3 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
               <h2 class="h6 fw-semibold mb-0">Recent Projects</h2>
@@ -220,28 +316,26 @@
           </div>
         </div>
 
-        <div class="col-lg-5">
+        <div class="col-lg-4">
           <div class="piq-card p-3 h-100">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <h2 class="h6 fw-semibold mb-0">Latest Analytics Overview</h2>
+              <h2 class="h6 fw-semibold mb-0">Latest Analysis Summary</h2>
               {% if latest_analytics %}
                 <a href="/projects/{{ latest_analytics.project.id }}" class="small text-decoration-none">Explore</a>
               {% endif %}
             </div>
             {% if latest_analytics %}
-              <p class="piq-muted mb-2" style="font-size:12px;">
-                <strong>{{ latest_analytics.project.name }}</strong> &middot; {{ latest_analytics.dataset_name }} ({{ "{:,}".format(latest_analytics.event_count) }} events) &middot; SLA: {{ latest_analytics.sla_label }}
-              </p>
               {% set lk = latest_analytics.kpis %}
-              <div class="row g-2 small mb-3 piq-tabular">
-                <div class="col-4"><span class="piq-muted d-block" style="font-size:11px;">Cases</span><strong>{{ lk.total_cases }}</strong></div>
-                <div class="col-4"><span class="piq-muted d-block" style="font-size:11px;">Median Cycle</span><strong>{{ ((lk.median_cycle_time_seconds or lk.median_observed_span_seconds or 0) / 3600)|round(1) }}h</strong></div>
-                <div class="col-4"><span class="piq-muted d-block" style="font-size:11px;">Rework</span><strong>{% if lk.rework_rate is not none %}{{ (lk.rework_rate * 100)|round(1) }}%{% else %}—{% endif %}</strong></div>
-              </div>
-              <div class="small mb-2"><span class="piq-muted">Top Bottleneck:</span> <strong>{{ latest_analytics.top_bottleneck }}</strong></div>
-              <canvas id="homeThroughputChart" height="120"></canvas>
+              <dl class="row small mb-0 piq-tabular">
+                <dt class="col-7 piq-muted">Dataset</dt><dd class="col-5 fw-medium text-end text-truncate">{{ latest_analytics.dataset_name }}</dd>
+                <dt class="col-7 piq-muted">Total Cases</dt><dd class="col-5 fw-semibold text-end">{{ lk.total_cases }}</dd>
+                <dt class="col-7 piq-muted">Completed Cases</dt><dd class="col-5 fw-semibold text-end">{{ lk.completed_cases }}</dd>
+                <dt class="col-7 piq-muted">Median Cycle Time</dt><dd class="col-5 fw-semibold text-end">{{ ((lk.median_cycle_time_seconds or lk.median_observed_span_seconds or 0) / 3600)|round(1) }}h</dd>
+                <dt class="col-7 piq-muted">SLA Breach Rate</dt><dd class="col-5 fw-semibold text-end">{% if lk.sla_breach_rate is not none %}{{ (lk.sla_breach_rate * 100)|round(1) }}%{% else %}—{% endif %}</dd>
+                <dt class="col-7 piq-muted">Rework Rate</dt><dd class="col-5 fw-semibold text-end">{% if lk.rework_rate is not none %}{{ (lk.rework_rate * 100)|round(1) }}%{% else %}—{% endif %}</dd>
+              </dl>
             {% else %}
-              <p class="piq-muted small mb-0">Run an analysis inside any project to view live performance metrics here.</p>
+              <p class="piq-muted small mb-0">No saved analysis results yet.</p>
             {% endif %}
           </div>
         </div>
@@ -489,6 +583,17 @@ new Chart(document.getElementById("homeThroughputChart"), {
     ]
   },
   options: { responsive: true, plugins: { legend: { position: "bottom" } }, scales: { x: { display: false } } }
+});
+{% endif %}
+{% if latest_analytics and latest_analytics.activities %}
+const homeActs = {{ latest_analytics.activities|tojson }};
+new Chart(document.getElementById("homeActivityChart"), {
+  type: "bar",
+  data: {
+    labels: homeActs.map(a => a.activity),
+    datasets: [{ label: "Event Count", data: homeActs.map(a => a.event_count), backgroundColor: "#3454D1" }]
+  },
+  options: { responsive: true, plugins: { legend: { position: "bottom" } } }
 });
 {% endif %}
 </script>
