@@ -1,0 +1,43 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Git & CI
+.git/
+.github/
+
+# Caches & test artifacts
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.pyc
+*.pyo
+tests/
+
+# Local databases, uploads, models & reports
+instance/
+*.db
+*.sqlite
+*.sqlite3
+uploads/
+exports/
+generated_reports/
+*.pkl
+*.joblib
+
+# Sample CSV datasets & documentation
+*.csv
+*.md
+README.txt
+docs/
+
+# Local/container/worker-only files
+.env
+.env.*
+Dockerfile
+docker-compose.yml
+celery_worker.py
+test_connection.py
+requirements-dev.txt
+requirements-server.txt

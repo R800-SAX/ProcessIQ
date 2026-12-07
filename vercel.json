@@ -3,7 +3,11 @@
   "builds": [
     {
       "src": "wsgi.py",
-      "use": "@vercel/python"
+      "use": "@vercel/python",
+      "config": {
+        "maxLambdaSize": "50mb",
+        "excludeFiles": "{.venv/**,venv/**,tests/**,docs/**,instance/**,__pycache__/**,.pytest_cache/**,.ruff_cache/**,*.csv,*.md,*.db,*.sqlite,*.sqlite3,*.joblib,*.pkl}"
+      }
     }
   ],
   "routes": [

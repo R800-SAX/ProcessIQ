@@ -1,8 +1,7 @@
-from celery import Celery
-
-
-def make_celery(app) -> Celery:
+def make_celery(app):
     """Create a Celery instance bound to the Flask application context."""
+    from celery import Celery
+
     tasks_eager = bool(app.config.get("TASKS_EAGER", True))
     redis_url = (app.config.get("REDIS_URL") or "").strip()
 
